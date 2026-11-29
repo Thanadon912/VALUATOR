@@ -320,7 +320,7 @@ export function MonteCarloCurve({
       <div className="border-t border-[#242429] px-5 py-4">
         <p className="rounded-sm border border-[#242429] bg-[#0B0B0C] px-3.5 py-2.5 text-xs leading-5 text-[#8E8E99]">
           <strong className="font-semibold text-[#B8B8C2]">How Monte Carlo works: </strong>
-          A standard DCF assumes a single fixed path for revenue growth and operating margins. Because the future is uncertain, this engine runs the active {data.valuation_methodology || "DCF"} model {iterationCount.toLocaleString()} times—perturbing growth and margins using the company&apos;s historical volatility—to map out a realistic probability range from Bear (<span className="font-mono text-[#B8B8C2]">P10: ${fmt.money(p10)}</span>) to Base (<span className="font-mono text-[#C6F432]">P50: ${fmt.money(p50)}</span>) to Bull (<span className="font-mono text-[#FFFFFF]">P90: ${fmt.money(p90)}</span>).
+          A standard DCF assumes a single fixed path for revenue growth and operating margins. Because the future is uncertain, this engine runs the active {data.valuation_methodology || "DCF"} model {iterationCount.toLocaleString()} times and varies growth and margins based on the company&apos;s historical volatility. This maps out a realistic probability range from Bear (<span className="font-mono text-[#B8B8C2]">P10: ${fmt.money(p10)}</span>) to Base (<span className="font-mono text-[#C6F432]">P50: ${fmt.money(p50)}</span>) to Bull (<span className="font-mono text-[#FFFFFF]">P90: ${fmt.money(p90)}</span>).
         </p>
       </div>
     </GlassCard>

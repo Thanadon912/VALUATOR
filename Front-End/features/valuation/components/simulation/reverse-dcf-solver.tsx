@@ -533,7 +533,7 @@ export function ReverseDcfSolver({ data }: { data: ValuationPayload }) {
       <div className="border-t border-[#242429] px-5 py-4">
         <p className="rounded-sm border border-[#242429] bg-[#0B0B0C] px-3.5 py-2.5 text-xs leading-5 text-[#8E8E99]">
           <strong className="font-semibold text-[#B8B8C2]">How Reverse DCF works: </strong>
-          Instead of guessing future growth to calculate a fair value, Reverse DCF starts with the target stock price (<span className="font-mono text-[#FFFFFF]">${displayPrice.toFixed(2)}</span>) and works backward to solve for the exact revenue growth and operating profitability the company must deliver to justify that price. Use the slider to explore trade-offs between higher margins and faster revenue growth.
+          Instead of guessing future growth to find a fair value, Reverse DCF starts with the target stock price (<span className="font-mono text-[#FFFFFF]">${displayPrice.toFixed(2)}</span>) and works backward. It shows the revenue growth and operating margin the company needs to justify that price. Move the slider to trade off higher margins against faster revenue growth.
         </p>
       </div>
 

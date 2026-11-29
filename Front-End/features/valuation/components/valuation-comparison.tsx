@@ -81,7 +81,7 @@ export function ValuationComparison({
           </span>
           <div>
             <h2 id="valuation-comparison-title" className="text-sm font-semibold text-[#FFFFFF]">Compare valuation methods</h2>
-            <p className="mt-0.5 text-xs leading-5 text-[#8E8E99]">Each result remains independent; no consensus value is inferred.</p>
+            <p className="mt-0.5 text-xs leading-5 text-[#8E8E99]">Each result stands on its own. No consensus value is inferred.</p>
           </div>
         </div>
         <div className="text-left sm:text-right">
@@ -178,7 +178,7 @@ export function ValuationComparison({
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm font-semibold text-[#FFFFFF]">{item.method}</p>
-                  <span className="rounded-sm border border-[#242429] bg-[#0B0B0C] px-2 py-0.5 text-[11px] font-medium text-[#B8B8C2]">
+                  <span className="rounded-xs border border-[#242429] bg-[#0B0B0C] px-2 py-0.5 text-[11px] font-medium text-[#B8B8C2]">
                     {role.roleLabel}
                   </span>
                 </div>
@@ -224,7 +224,7 @@ export function ValuationComparison({
         </summary>
         <div className="border-t border-[#242429] px-5 py-4">
           <p className="text-xs leading-5 text-[#B8B8C2]">
-            No single formula captures every company. VALUATOR runs five independent models in parallel—from a hard balance-sheet liquidation floor to future cash-flow compounding and peer market pricing—so you can see which assumptions are required to justify today&apos;s stock price.
+            No single formula captures every company. VALUATOR runs five independent models side by side. They range from a strict balance-sheet liquidation floor to future cash-flow growth and peer multiples, showing you what it takes to justify today&apos;s stock price.
           </p>
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {(Object.values(ENGINE_ROLES)).map((role) => (

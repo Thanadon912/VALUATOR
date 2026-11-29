@@ -121,7 +121,7 @@ export function RealityCheckBanner({ data }: { data: ValuationPayload }) {
             </p>
           ) : null}
           <p className="mt-2 text-sm font-medium text-amber-200/90">
-            Review whether these model-implied requirements are supported by the available evidence; they are not a forecast.
+            Check whether the reported financials support these numbers. They are model requirements, not a forecast.
           </p>
         </div>
       </div>

@@ -23,13 +23,13 @@ const stages = [
     id: "assumptions",
     label: "Model basis",
     title: "Facts and judgment stay apart.",
-    copy: "Market inputs and reported financials remain traceable while discount rates and model choices are presented as assumptions—not facts.",
+    copy: "Market inputs and reported financials stay traceable while discount rates and model choices are shown as assumptions, not facts.",
   },
   {
     id: "methods",
     label: "Simulation",
     title: "Uncertainty, made visible.",
-    copy: "10,000 Monte Carlo paths frame DCF uncertainty; five independent engines keep that range in economic context.",
+    copy: "10,000 Monte Carlo runs map out DCF uncertainty, while five independent engines place that range in clear economic context.",
   },
   {
     id: "expectations",

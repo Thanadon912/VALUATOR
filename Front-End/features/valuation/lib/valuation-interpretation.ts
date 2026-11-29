@@ -33,32 +33,32 @@ export const ENGINE_ROLES: Record<ValuationEngineId, EngineRoleDescriptor> = {
     roleLabel: "Liquidation Floor",
     questionAnswered: "What is the balance sheet worth today with zero future growth?",
     plainSummary:
-      "Counts only existing assets minus liabilities. It ignores future earnings and brand power, serving as a conservative rock-bottom baseline.",
+      "Counts only existing assets minus liabilities. It ignores future earnings and brand value to set a strict balance-sheet floor.",
     bestUsedFor: "Asset-heavy businesses, banks, industrials, or downside floor checks.",
   },
   dcf: {
     id: "dcf",
     abbreviation: "DCF",
     roleLabel: "Cash Flow Intrinsic Value",
-    questionAnswered: "What are the company's future operating cash flows worth in today's dollars?",
+    questionAnswered: "What are future operating cash flows worth in today's dollars?",
     plainSummary:
-      "Projects multi-year free cash creation and discounts it back to the present using the required return (WACC or Cost of Equity).",
+      "Projects multi-year free cash flow and discounts it back to today using the required return (WACC or Cost of Equity).",
     bestUsedFor: "Operating companies where value comes from future cash generation rather than physical assets.",
   },
   ddm: {
     id: "ddm",
     abbreviation: "DDM",
     roleLabel: "Cash Yield Value",
-    questionAnswered: "What is the stock worth based strictly on cash dividends paid to shareholders?",
+    questionAnswered: "What is the stock worth based strictly on cash dividends?",
     plainSummary:
-      "Values equity solely as a perpetual stream of dividend checks. Companies that reinvest profits into growth instead of paying dividends will legitimately show as Not Applicable.",
+      "Values a stock solely on the dividend checks it pays out. Companies that reinvest profits instead of paying dividends will show as Not Applicable.",
     bestUsedFor: "Mature, consistent dividend payers (utilities, consumer staples, REITs).",
   },
   relative: {
     id: "relative",
     abbreviation: "REL",
     roleLabel: "Peer Market Pricing",
-    questionAnswered: "How would this stock be priced if it traded at its industry peers' multiples?",
+    questionAnswered: "How would this stock trade at its industry peers' multiples?",
     plainSummary:
       "Compares earnings (P/E), book equity (P/B), and operating cash profit (EV/EBITDA) against comparable public companies.",
     bestUsedFor: "Checking whether the market prices the company at a premium or discount to competitors.",
@@ -67,9 +67,9 @@ export const ENGINE_ROLES: Record<ValuationEngineId, EngineRoleDescriptor> = {
     id: "ri",
     abbreviation: "RI",
     roleLabel: "Accounting Value Creation",
-    questionAnswered: "Does the company earn a higher return on equity than shareholders require?",
+    questionAnswered: "Does the company earn more on equity than shareholders require?",
     plainSummary:
-      "Starts with today's accounting book value and adds the present value of future excess profits (Return on Equity minus Cost of Equity).",
+      "Starts with today's accounting book value and adds future excess profits (Return on Equity minus Cost of Equity).",
     bestUsedFor: "Firms with irregular free cash flow or no dividends, but clear accounting book value returns.",
   },
 }
@@ -219,7 +219,7 @@ export function buildSpreadSynthesis(
 
   if (assetVal !== null && dcfVal !== null && dcfVal > assetVal * 1.5) {
     parts.push(
-      `Asset-Based ($${fmt.money(assetVal)}) sets the balance-sheet liquidation floor, while DCF ($${fmt.money(dcfVal)}) values future cash-flow compounding—a wide gap is normal for intangible-rich or high-growth businesses.`,
+      `Asset-Based ($${fmt.money(assetVal)}) sets the balance-sheet liquidation floor, while DCF ($${fmt.money(dcfVal)}) values future cash-flow growth. A wide gap is normal for intangible-heavy or high-growth companies.`,
     )
   } else if (assetVal !== null && dcfVal !== null) {
     parts.push(
@@ -236,7 +236,7 @@ export function buildSpreadSynthesis(
 
   if (ddmItem?.status === "INAPPLICABLE") {
     parts.push(
-      `Dividend Discount is excluded because this company retains or reinvests earnings rather than paying a qualifying cash dividend.`,
+      `Dividend Discount is skipped because this company reinvests earnings instead of paying a qualifying cash dividend.`,
     )
   }
 
@@ -244,7 +244,7 @@ export function buildSpreadSynthesis(
     headline: `Active engine outputs span $${fmt.money(lowest)} to $${fmt.money(highest)} per share`,
     explanation:
       parts.join(" ") ||
-      "Compare each engine by its economic role: Asset-Based for balance-sheet protection, DCF and Residual Income for intrinsic cash/accounting value, and Relative Valuation for peer pricing context.",
+      "Compare each engine by its role: Asset-Based for the balance-sheet floor, DCF and Residual Income for cash and accounting value, and Relative Valuation for peer pricing.",
   }
 }
 
@@ -261,7 +261,7 @@ export function describeMarginOfSafety(marginPct: number | null | undefined): st
   }
   return marginPct > 0
     ? `Market trades below this model's fair value`
-    : `Market trades at a premium above this model's fair value`
+    : `Market trades at a premium to this model's fair value`
 }
 
 /**
@@ -271,15 +271,15 @@ export function describeMarginOfSafety(marginPct: number | null | undefined): st
 export function describeDcfMethodology(methodology?: string): string {
   switch (methodology) {
     case "Capitalized R&D DCF":
-      return "Selected for R&D-intensive businesses: treats research & development spending as a long-term capital investment rather than an immediate operating expense."
+      return "Built for R&D-heavy businesses. It treats research and development as a multi-year investment rather than an immediate expense."
     case "Regulatory FCFE":
-      return "Selected for financial institutions: values Free Cash Flow to Equity after regulatory Tier 1 capital requirements, discounted at Cost of Equity (Ke)."
+      return "Built for financial institutions. It values equity cash flow after regulatory Tier 1 capital needs, discounted at Cost of Equity (Ke)."
     case "Normalized Median DCF":
-      return "Selected for cyclical businesses: normalizes operating profitability using the 10-year historical median EBIT margin to avoid peak-or-trough distortion."
+      return "Built for cyclical businesses. It uses the 10-year median operating margin so peak or trough years do not distort the valuation."
     case "Standard Driver-Based DCF":
-      return "Projects explicit multi-year revenue growth, operating margins, taxes, and capital reinvestment, discounted back at WACC."
+      return "Projects multi-year revenue growth, operating margins, taxes, and capital reinvestment, discounted back at WACC."
     default:
-      return "Discounts projected future cash flows back to present value using sourced financial statements and market cost of capital."
+      return "Discounts projected future cash flows to today's value using reported financials and market cost of capital."
   }
 }
 
@@ -302,7 +302,7 @@ export function describeMonteCarloLivePercentile(
   }
   const clamped = Math.max(0, Math.min(100, livePricePercentile))
   const shareAbove = Math.max(0, Math.min(100, 100 - clamped))
-  return `In plain English: ${shareAbove.toFixed(1)}% of our 10,000 simulated scenarios support a fair value at or above today's $${fmt.money(livePrice)} market price.`
+  return `In plain English: ${shareAbove.toFixed(1)}% of our 10,000 simulated runs support a fair value at or above today's $${fmt.money(livePrice)} price.`
 }
 
 /**

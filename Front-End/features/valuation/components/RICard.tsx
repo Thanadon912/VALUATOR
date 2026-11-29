@@ -142,7 +142,7 @@ export function RICard({ data }: { data: RIData }) {
         </div>
         <p className="mt-4 rounded-sm border border-[#242429] bg-[#0B0B0C] px-3.5 py-2.5 text-xs leading-5 text-[#8E8E99]">
           <strong className="font-semibold text-[#B8B8C2]">How to read this: </strong>
-          Starts with current accounting Book Value (${fmt.money(bookComponent!)}) and adds PV of Future Wealth (${fmt.money(pvFutureWealth!)})—the extra value created because Return on Equity ({fmt.pct(roe * 100)}) exceeds the shareholder Cost of Equity{typeof costOfEquity === "number" && Number.isFinite(costOfEquity) ? ` (${fmt.pct(costOfEquity * 100)})` : ""}.
+          Starts with current Book Value (${fmt.money(bookComponent!)}) and adds PV of Future Wealth (${fmt.money(pvFutureWealth!)}). That extra value comes from Return on Equity ({fmt.pct(roe * 100)}) beating the shareholder Cost of Equity{typeof costOfEquity === "number" && Number.isFinite(costOfEquity) ? ` (${fmt.pct(costOfEquity * 100)})` : ""}.
         </p>
       </div> : signedComponentsAvailable ? (
         <div className="p-5" data-testid="ri-signed-value-bridge">
@@ -150,7 +150,7 @@ export function RICard({ data }: { data: RIData }) {
             <div className="border-b border-[#242429] px-4 py-3">
               <p className="text-sm font-semibold text-[#FFFFFF]">Signed value bridge</p>
               <p className="mt-1 text-xs leading-5 text-[#B8B8C2]">
-                A negative future-wealth contribution reduces book value; it does not make the completed valuation unavailable.
+                A negative future-wealth contribution reduces book value. It does not make the completed valuation unavailable.
               </p>
             </div>
             <div className="grid gap-px bg-[#242429] sm:grid-cols-3">
