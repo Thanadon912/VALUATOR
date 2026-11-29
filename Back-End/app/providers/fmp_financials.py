@@ -37,7 +37,39 @@ STATIC_ADR_MAP = {
 
 _locks_guard = Lock()
 _ticker_locks: dict[str, Lock] = {}
+_memory_cache_guard = Lock()
+_memory_cache: dict[tuple[str, str], Any] = {}
 logger = logging.getLogger(__name__)
+
+
+def _memory_cache_get(ticker: str, data_type: str, now: datetime) -> Any:
+    """In-memory L1 fallback cache so a Supabase outage still deduplicates statement fetches across requests."""
+    with _memory_cache_guard:
+        entry = _memory_cache.get((ticker.upper(), data_type))
+        if entry is None:
+            return None
+        if entry.expires_at <= now:
+            _memory_cache.pop((ticker.upper(), data_type), None)
+            return None
+        return entry
+
+
+def _memory_cache_put(
+    ticker: str,
+    data_type: str,
+    payload: Any,
+    *,
+    fetched_at: datetime,
+    expires_at: datetime,
+) -> None:
+    from app.repositories import CacheEntry
+
+    with _memory_cache_guard:
+        _memory_cache[(ticker.upper(), data_type)] = CacheEntry(
+            payload=payload,
+            fetched_at=fetched_at,
+            expires_at=expires_at,
+        )
 
 
 def statement_ttl(now: datetime, next_earnings_date: date | None) -> timedelta:
@@ -133,8 +165,11 @@ class FMPFinancialsProvider:
         self.cache = cache
         self._now = now or (lambda: datetime.now(timezone.utc))
         self._cache_warnings: set[str] = set()
+        self._cache_unavailable = False
 
     async def _cache_repository(self) -> FinancialCacheRepository:
+        if self._cache_unavailable:
+            raise RuntimeError("Supabase cache disabled for this request after failure")
         if self.cache is None:
             self.cache = await get_cache_repository()
         return self.cache
@@ -146,16 +181,22 @@ class FMPFinancialsProvider:
         *,
         now: datetime,
     ):
+        if self._cache_unavailable:
+            return _memory_cache_get(ticker, data_type, now)
         try:
             repository = await self._cache_repository()
-            return await repository.get_financial(ticker, data_type, now=now)
+            result = await repository.get_financial(ticker, data_type, now=now)
+            if result is not None:
+                return result
+            return _memory_cache_get(ticker, data_type, now) if self.cache is None else None
         except Exception:
+            self._cache_unavailable = True
             self._cache_warnings.add("SUPABASE_CACHE_READ_UNAVAILABLE")
             logger.warning(
                 "supabase_cache_read_unavailable",
                 extra={"cache_kind": "financial", "ticker": ticker.upper()},
             )
-            return None
+            return _memory_cache_get(ticker, data_type, now)
 
     async def _cache_put(
         self,
@@ -166,6 +207,16 @@ class FMPFinancialsProvider:
         fetched_at: datetime,
         expires_at: datetime,
     ) -> None:
+        if self.cache is None:
+            _memory_cache_put(
+                ticker,
+                data_type,
+                payload,
+                fetched_at=fetched_at,
+                expires_at=expires_at,
+            )
+        if self._cache_unavailable:
+            return
         try:
             repository = await self._cache_repository()
             await repository.upsert_financial(
@@ -176,6 +227,7 @@ class FMPFinancialsProvider:
                 expires_at=expires_at,
             )
         except Exception:
+            self._cache_unavailable = True
             self._cache_warnings.add("SUPABASE_CACHE_WRITE_UNAVAILABLE")
             logger.warning(
                 "supabase_cache_write_unavailable",
@@ -348,6 +400,7 @@ class FMPFinancialsProvider:
     async def fetch_financials(self, ticker: str) -> dict[str, Any]:
         normalized = ticker.strip().upper()
         self._cache_warnings.clear()
+        self._cache_unavailable = False
         if not self.api_key:
             return {"statements": {}, "metadata": {}, "warnings": ["FMP API key not configured"]}
 

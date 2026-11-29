@@ -15,6 +15,7 @@ export type ValuationEngineId = "asset" | "dcf" | "ddm" | "relative" | "ri"
 
 export interface EngineRoleDescriptor {
   id: ValuationEngineId
+  abbreviation: string
   roleLabel: string
   questionAnswered: string
   plainSummary: string
@@ -28,6 +29,7 @@ export interface EngineRoleDescriptor {
 export const ENGINE_ROLES: Record<ValuationEngineId, EngineRoleDescriptor> = {
   asset: {
     id: "asset",
+    abbreviation: "NAV",
     roleLabel: "Liquidation Floor",
     questionAnswered: "What is the balance sheet worth today with zero future growth?",
     plainSummary:
@@ -36,6 +38,7 @@ export const ENGINE_ROLES: Record<ValuationEngineId, EngineRoleDescriptor> = {
   },
   dcf: {
     id: "dcf",
+    abbreviation: "DCF",
     roleLabel: "Cash Flow Intrinsic Value",
     questionAnswered: "What are the company's future operating cash flows worth in today's dollars?",
     plainSummary:
@@ -44,6 +47,7 @@ export const ENGINE_ROLES: Record<ValuationEngineId, EngineRoleDescriptor> = {
   },
   ddm: {
     id: "ddm",
+    abbreviation: "DDM",
     roleLabel: "Cash Yield Value",
     questionAnswered: "What is the stock worth based strictly on cash dividends paid to shareholders?",
     plainSummary:
@@ -52,6 +56,7 @@ export const ENGINE_ROLES: Record<ValuationEngineId, EngineRoleDescriptor> = {
   },
   relative: {
     id: "relative",
+    abbreviation: "REL",
     roleLabel: "Peer Market Pricing",
     questionAnswered: "How would this stock be priced if it traded at its industry peers' multiples?",
     plainSummary:
@@ -60,6 +65,7 @@ export const ENGINE_ROLES: Record<ValuationEngineId, EngineRoleDescriptor> = {
   },
   ri: {
     id: "ri",
+    abbreviation: "RI",
     roleLabel: "Accounting Value Creation",
     questionAnswered: "Does the company earn a higher return on equity than shareholders require?",
     plainSummary:
@@ -70,10 +76,12 @@ export const ENGINE_ROLES: Record<ValuationEngineId, EngineRoleDescriptor> = {
 
 export interface SpectrumPoint {
   id: ValuationEngineId
+  abbreviation: string
   label: string
   roleLabel: string
   fairValue: number
   positionPct: number
+  labelLane: "top" | "bottom"
 }
 
 export interface SpectrumLayout {
@@ -130,16 +138,31 @@ export function buildValuationSpectrum(
 
   const toPct = (val: number) => Math.min(100, Math.max(0, ((val - min) / span) * 100))
 
-  const points: SpectrumPoint[] = validItems.map((item) => {
-    const engineId = (item.id in ENGINE_ROLES ? item.id : "dcf") as ValuationEngineId
-    return {
-      id: engineId,
-      label: item.method,
-      roleLabel: ENGINE_ROLES[engineId].roleLabel,
-      fairValue: item.fairValue as number,
-      positionPct: toPct(item.fairValue as number),
-    }
-  })
+  const rawPoints = validItems
+    .map((item) => {
+      const engineId = (item.id in ENGINE_ROLES ? item.id : "dcf") as ValuationEngineId
+      const role = ENGINE_ROLES[engineId]
+      return {
+        id: engineId,
+        abbreviation: role.abbreviation,
+        label: item.method,
+        roleLabel: role.roleLabel,
+        fairValue: item.fairValue as number,
+        positionPct: toPct(item.fairValue as number),
+      }
+    })
+    .sort((a, b) => a.positionPct - b.positionPct)
+
+  // Stagger closely spaced markers (< 9% apart on the horizontal track) between
+  // top and bottom lanes so abbreviation badges remain scannable without colliding.
+  const points: SpectrumPoint[] = []
+  for (const pt of rawPoints) {
+    const prev = points.at(-1)
+    const collidesWithPrev = prev !== undefined && Math.abs(pt.positionPct - prev.positionPct) < 9
+    const labelLane: "top" | "bottom" =
+      collidesWithPrev && prev.labelLane === "bottom" ? "top" : "bottom"
+    points.push({ ...pt, labelLane })
+  }
 
   return {
     min,
@@ -259,3 +282,26 @@ export function describeDcfMethodology(methodology?: string): string {
       return "Discounts projected future cash flows back to present value using sourced financial statements and market cost of capital."
   }
 }
+
+/**
+ * Translates a Monte Carlo live-price percentile into a concrete, plain-English
+ * takeaway so investors immediately see how many simulated paths justify the live price.
+ */
+export function describeMonteCarloLivePercentile(
+  livePrice: number | null | undefined,
+  livePricePercentile: number | null | undefined,
+): string | null {
+  if (
+    typeof livePrice !== "number" ||
+    !Number.isFinite(livePrice) ||
+    livePrice <= 0 ||
+    typeof livePricePercentile !== "number" ||
+    !Number.isFinite(livePricePercentile)
+  ) {
+    return null
+  }
+  const clamped = Math.max(0, Math.min(100, livePricePercentile))
+  const shareAbove = Math.max(0, Math.min(100, 100 - clamped))
+  return `In plain English: ${shareAbove.toFixed(1)}% of our 10,000 simulated scenarios support a fair value at or above today's $${fmt.money(livePrice)} market price.`
+}
+

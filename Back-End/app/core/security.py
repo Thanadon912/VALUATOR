@@ -133,12 +133,12 @@ class ApiSecurityController:
         )
         return allowed, remaining, retry_after
 
-    def concurrency_slot(self, group: str) -> asyncio.Semaphore | None:
+    def concurrency_slot(self, group: str) -> tuple[asyncio.Semaphore | None, float]:
         if group == "dcf":
-            return self._dcf_slots
+            return self._dcf_slots, 30.0
         if group in {"valuation", "market"}:
-            return self._provider_slots
-        return None
+            return self._provider_slots, 15.0
+        return None, 0.0
 
 
 def security_error(

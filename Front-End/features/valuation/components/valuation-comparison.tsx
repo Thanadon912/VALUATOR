@@ -108,18 +108,18 @@ export function ValuationComparison({
 
           {/* Horizontal scale plotting each calculated engine fair value against the live market price */}
           <div
-            className="relative mt-4 h-11 rounded-sm border border-[#242429] bg-[#0B0B0C] px-3"
+            className="relative mt-4 h-16 rounded-sm border border-[#242429] bg-[#0B0B0C] px-4"
             role="img"
             aria-label={`Valuation spectrum from $${fmt.money(spectrum.min)} to $${fmt.money(spectrum.max)} per share.`}
           >
-            <div className="absolute inset-x-3 top-1/2 h-px -translate-y-1/2 bg-[#242429]" />
+            <div className="absolute inset-x-4 top-1/2 h-px -translate-y-1/2 bg-[#242429]" />
             {spectrum.marketPricePct !== null && spectrum.marketPrice !== null ? (
               <div
-                className="absolute inset-y-1 z-20 flex flex-col items-center"
-                style={{ left: `calc(12px + (100% - 24px) * ${spectrum.marketPricePct / 100})` }}
+                className="absolute inset-y-1.5 z-20 flex flex-col items-center"
+                style={{ left: `calc(16px + (100% - 32px) * ${spectrum.marketPricePct / 100})` }}
                 title={`Market reference: $${fmt.money(spectrum.marketPrice)}`}
               >
-                <span className="-translate-x-1/2 rounded-xs bg-amber-400 px-1 py-0.5 font-mono text-[10px] font-bold leading-none text-[#0B0B0C]">
+                <span className="-translate-x-1/2 rounded-xs bg-amber-400 px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-[#0B0B0C]">
                   LIVE
                 </span>
                 <span className="w-0.5 flex-1 -translate-x-1/2 bg-amber-400" />
@@ -130,10 +130,18 @@ export function ValuationComparison({
               <div
                 key={pt.id}
                 className="group absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2"
-                style={{ left: `calc(12px + (100% - 24px) * ${pt.positionPct / 100})` }}
+                style={{ left: `calc(16px + (100% - 32px) * ${pt.positionPct / 100})` }}
                 title={`${pt.label} (${pt.roleLabel}): $${fmt.money(pt.fairValue)}`}
               >
-                <span className="block h-3 w-3 rounded-full border-2 border-[#0B0B0C] bg-[#C6F432] shadow-sm" />
+                <span
+                  data-testid={`spectrum-marker-label-${pt.id}`}
+                  className={`pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded-xs border border-[#C6F432]/35 bg-[#121214]/95 px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-[#C6F432] ${
+                    pt.labelLane === "top" ? "bottom-4" : "top-4"
+                  }`}
+                >
+                  {pt.abbreviation}
+                </span>
+                <span className="block h-3 w-3 rounded-full border-2 border-[#0B0B0C] bg-[#C6F432] shadow-sm transition-transform group-hover:scale-125" />
               </div>
             ))}
           </div>
@@ -141,7 +149,7 @@ export function ValuationComparison({
             <div className="flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-full bg-[#C6F432]" />
-                Engine fair values ({spectrum.points.length})
+                Engine fair values ({spectrum.points.map((pt) => `${pt.abbreviation} $${fmt.money(pt.fairValue)}`).join(" · ")})
               </span>
               {spectrum.marketPrice !== null ? (
                 <span className="inline-flex items-center gap-1.5">
@@ -150,7 +158,7 @@ export function ValuationComparison({
                 </span>
               ) : null}
             </div>
-            <span>Hover markers for individual engine values</span>
+            <span>Hover markers for full engine details</span>
           </div>
         </div>
       ) : null}

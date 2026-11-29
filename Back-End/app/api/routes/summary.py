@@ -66,6 +66,9 @@ def get_summary(ticker: str) -> SummaryResponse:
             return cached
 
         response = build_summary_response(normalized)
-        with _cache_lock:
-            _cache[key] = (monotonic(), response)
+        # Only cache responses that did not fail completely so a cold-start or
+        # transient provider timeout does not lock the ticker in an error state.
+        if getattr(response, "status", "success") != "error":
+            with _cache_lock:
+                _cache[key] = (monotonic(), response)
         return response

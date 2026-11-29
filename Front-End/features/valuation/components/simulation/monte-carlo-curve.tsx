@@ -15,6 +15,7 @@ import { Activity } from "lucide-react"
 import { GlassCard, CardHeading } from "@/components/ui/glass-card"
 import { fmt } from "@/lib/valuation"
 import type { DCFData } from "../DCFCard"
+import { describeMonteCarloLivePercentile } from "../../lib/valuation-interpretation"
 
 export function MonteCarloCurve({
   data,
@@ -120,6 +121,7 @@ export function MonteCarloCurve({
           title="Probabilistic Valuation Range (Monte Carlo)"
           subtitle={`${validSamples.toLocaleString()} valid outcomes from ${iterationCount.toLocaleString()} runs`}
           icon={<Activity className="h-4 w-4" />}
+          tooltipText="Instead of assuming a single future path, Monte Carlo runs the DCF model 10,000 times while randomly varying revenue growth and operating margins based on the company's historical volatility."
         />
         {isUpdating ? (
           <p role="status" className="border-b border-[#242429] px-5 py-2 text-xs text-amber-300">
@@ -173,6 +175,7 @@ export function MonteCarloCurve({
         title="Probabilistic Valuation Range (Monte Carlo)"
         subtitle={`${validSamples.toLocaleString()} valid outcomes from ${iterationCount.toLocaleString()} runs · normal input perturbations`}
         icon={<Activity className="h-4 w-4" />}
+        tooltipText="Instead of assuming a single future path, Monte Carlo runs the DCF model 10,000 times while randomly varying revenue growth and operating margins based on the company's historical volatility."
       />
       {isUpdating ? (
         <p role="status" className="border-b border-[#242429] px-5 py-2 text-xs text-amber-300">
@@ -305,8 +308,20 @@ export function MonteCarloCurve({
                 </>
               ) : "Unavailable because no sourced market price was returned."}
             </p>
+            {describeMonteCarloLivePercentile(safeLivePrice, mc.live_price_percentile) ? (
+              <p className="mt-1.5 text-xs leading-5 text-amber-200/90">
+                {describeMonteCarloLivePercentile(safeLivePrice, mc.live_price_percentile)}
+              </p>
+            ) : null}
           </div>
         </div>
+      </div>
+
+      <div className="border-t border-[#242429] px-5 py-4">
+        <p className="rounded-sm border border-[#242429] bg-[#0B0B0C] px-3.5 py-2.5 text-xs leading-5 text-[#8E8E99]">
+          <strong className="font-semibold text-[#B8B8C2]">How Monte Carlo works: </strong>
+          A standard DCF assumes a single fixed path for revenue growth and operating margins. Because the future is uncertain, this engine runs the active {data.valuation_methodology || "DCF"} model {iterationCount.toLocaleString()} times—perturbing growth and margins using the company&apos;s historical volatility—to map out a realistic probability range from Bear (<span className="font-mono text-[#B8B8C2]">P10: ${fmt.money(p10)}</span>) to Base (<span className="font-mono text-[#C6F432]">P50: ${fmt.money(p50)}</span>) to Bull (<span className="font-mono text-[#FFFFFF]">P90: ${fmt.money(p90)}</span>).
+        </p>
       </div>
     </GlassCard>
   )

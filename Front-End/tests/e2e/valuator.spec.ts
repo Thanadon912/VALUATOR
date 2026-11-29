@@ -419,6 +419,9 @@ test("overview compares independent engines and exposes accessible help", async 
     await expect(page.getByText(roleLabel, { exact: true }).first()).toBeVisible();
   }
   await expect(page.getByTestId("valuation-spectrum-overview")).toBeVisible();
+  for (const abbr of ["asset", "dcf", "relative", "ri"]) {
+    await expect(page.getByTestId(`spectrum-marker-label-${abbr}`)).toBeVisible();
+  }
   await expect(page.getByText("no consensus value is inferred", { exact: false })).toBeVisible();
   await page.getByText("How the 5 valuation methods work together & how to interpret them").click();
   await expect(page.getByText("No single formula captures every company.", { exact: false })).toBeVisible();
@@ -525,6 +528,7 @@ test("simulation shows Monte Carlo percentiles and responsive reverse DCF", asyn
   await page.getByRole("tab", { name: "Simulation & Market Expectations" }).click();
 
   await expect(page.getByText("Probabilistic Valuation Range (Monte Carlo)")).toBeVisible();
+  await expect(page.getByText("How Monte Carlo works:", { exact: false })).toBeVisible();
   await expect(page.getByText("10,000 valid outcomes from 10,000 runs", { exact: false })).toBeVisible();
   for (const percentile of ["10th percentile", "Median", "90th percentile"]) {
     await expect(page.getByText(percentile)).toBeVisible();
