@@ -40,6 +40,7 @@ const nextConfig: NextConfig = {
   // output so it can split routes and functions correctly.
   output: process.env.VERCEL === "1" ? undefined : "standalone",
   experimental: {
+    agentUpgrade: "security",
     serverActions: {
       bodySizeLimit: "256kb",
     },
