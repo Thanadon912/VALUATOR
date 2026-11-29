@@ -1398,7 +1398,15 @@ def _load_valuation_inputs(ticker: str):
                 }
         inputs["analyst_estimates"] = normalized_estimates
         inputs["analyst_estimates_normalization"] = estimates_normalization
-        if any(value is not None for value in inputs.values()):
+        # Only cache valuation inputs when core financial statement facts
+        # (assets, revenue, net income, or equity) were actually populated.
+        # Metadata-only payloads (e.g., during a transient SEC/FMP timeout)
+        # must not poison the 12-hour cache and force the user to re-search.
+        has_core_financials = any(
+            inputs.get(core_key) is not None
+            for core_key in ("total_assets", "base_revenue", "net_income", "bv_0", "cfo")
+        )
+        if has_core_financials:
             with _valuation_input_cache_lock:
                 _valuation_input_cache[ticker.upper()] = (monotonic(), inputs)
         return inputs

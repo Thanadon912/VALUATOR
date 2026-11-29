@@ -25,6 +25,27 @@ NEWS_CACHE_TABLE = "news_cache_articles"
 NEWS_RETENTION_DAYS = 30
 NEWS_RESULT_LIMIT = 500
 _CLEANUP_INTERVAL_SECONDS = 3600
+_UNAVAILABLE_COOLDOWN_SECONDS = 60.0
+_unavailable_until_monotonic = 0.0
+_unavailable_guard = Lock()
+
+
+def _is_in_unavailable_cooldown() -> bool:
+    with _unavailable_guard:
+        return monotonic() < _unavailable_until_monotonic
+
+
+def _trip_unavailable_cooldown() -> None:
+    global _unavailable_until_monotonic
+    with _unavailable_guard:
+        _unavailable_until_monotonic = monotonic() + _UNAVAILABLE_COOLDOWN_SECONDS
+
+
+def reset_unavailable_cooldown() -> None:
+    """Clear the circuit-breaker cooldown (used by unit tests)."""
+    global _unavailable_until_monotonic
+    with _unavailable_guard:
+        _unavailable_until_monotonic = 0.0
 
 
 class CacheUnavailableError(RuntimeError):
@@ -105,10 +126,13 @@ class SupabaseCacheRepository:
         self._last_cleanup = 0.0
 
     async def _execute(self, query: Any) -> Any:
+        if _is_in_unavailable_cooldown():
+            raise CacheUnavailableError("Supabase cache is in cooldown after recent failure")
         try:
             async with asyncio.timeout(self._timeout_seconds):
                 return await query.execute()
         except Exception as exc:
+            _trip_unavailable_cooldown()
             import logging
             logging.getLogger("uvicorn.error").error(
                 "supabase_cache_request_failed",
@@ -256,6 +280,8 @@ async def get_cache_repository(
     resolved = settings or get_settings()
     if not resolved.supabase_url or not resolved.supabase_secret_key:
         raise CacheUnavailableError("Supabase cache is not configured")
+    if _is_in_unavailable_cooldown():
+        raise CacheUnavailableError("Supabase cache is in cooldown after recent failure")
 
     key = (
         resolved.supabase_url,
@@ -274,7 +300,12 @@ async def get_cache_repository(
             return state.repository
 
         await _close_repository(state.repository)
-        client = await acreate_client(resolved.supabase_url, resolved.supabase_secret_key)
+        try:
+            async with asyncio.timeout(resolved.supabase_timeout_seconds):
+                client = await acreate_client(resolved.supabase_url, resolved.supabase_secret_key)
+        except Exception as exc:
+            _trip_unavailable_cooldown()
+            raise CacheUnavailableError("Supabase cache client creation failed") from exc
         state.repository = SupabaseCacheRepository(
             client,
             timeout_seconds=resolved.supabase_timeout_seconds,

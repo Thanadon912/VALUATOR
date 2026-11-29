@@ -60,6 +60,7 @@ export function RelativeCard({
   const rawPeers = underlying_assumptions.available_peers?.length
     ? underlying_assumptions.available_peers
     : underlying_assumptions.peers ?? [];
+  // Normalize peer overlap scores and positive multiples, sorting highest overlap first.
   const dynamicPeers = rawPeers.map((p) => ({
     symbol: p.symbol || `Unknown`,
     name: p.name || `Unknown`,
@@ -81,6 +82,7 @@ export function RelativeCard({
   const isOvervalued = marginOfSafety < 0;
   const fairValueColor = isOvervalued ? "text-amber-400" : "text-[#C6F432]";
 
+  // Enforce at least 1 active peer so the user cannot trigger an empty-peer valuation request.
   const togglePeer = (symbol: string) => {
     if (!onPeerSelectionChange || isUpdating) return
     const next = new Set(activeSymbols)
@@ -122,9 +124,9 @@ export function RelativeCard({
             <tr className="text-xs text-[#8E8E99]">
               <th className="w-8 px-2 py-2"></th>
               <th className="px-3 py-2 text-left font-medium">Peer Ticker</th>
-              <th className="px-2 py-2 text-right font-medium">P/E</th>
-              <th className="px-2 py-2 text-right font-medium">P/B</th>
-              <th className="px-2 py-2 text-right font-medium">EV/EBITDA</th>
+              <th className="px-2 py-2 text-right font-medium" title="Price-to-Earnings: Share price divided by earnings per share">P/E</th>
+              <th className="px-2 py-2 text-right font-medium" title="Price-to-Book: Share price divided by accounting book equity per share">P/B</th>
+              <th className="px-2 py-2 text-right font-medium" title="Enterprise Value to EBITDA: Total firm value (including debt) divided by operating cash profit">EV/EBITDA</th>
             </tr>
           </thead>
           <tbody>
@@ -174,6 +176,10 @@ export function RelativeCard({
             </tr>
           </tbody>
         </table>
+        <p className="mt-3 rounded-sm border border-[#242429] bg-[#0B0B0C] px-3.5 py-2.5 text-xs leading-5 text-[#8E8E99]">
+          <strong className="font-semibold text-[#B8B8C2]">Multiples glossary: </strong>
+          <span className="text-[#B8B8C2]">P/E</span> = price per $1 of net earnings · <span className="text-[#B8B8C2]">P/B</span> = price per $1 of book equity · <span className="text-[#B8B8C2]">EV/EBITDA</span> = total company value (equity + debt − cash) vs. operating cash profit.
+        </p>
       </div>
     </GlassCard>
   )

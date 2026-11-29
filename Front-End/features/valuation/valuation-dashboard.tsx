@@ -591,7 +591,7 @@ export function ValuationDashboard({
           <aside className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#C6F432]/25 bg-[#121214] px-4 py-3" aria-label="Save this valuation workspace">
             <div>
               <p className="text-sm font-semibold text-[#FFFFFF]">Return when {ticker.toUpperCase()} inputs or market expectations change.</p>
-              <p className="mt-1 text-xs text-[#8E8E99]">Save the company route; valuation results are always recalculated from current sourced inputs.</p>
+              <p className="mt-1 text-xs text-[#8E8E99]">Save this company to revisit later. Valuation results always recalculate from current sourced inputs.</p>
             </div>
             <SaveStockButton ticker={ticker.toUpperCase()} section="valuation" />
           </aside>

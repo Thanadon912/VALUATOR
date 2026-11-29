@@ -143,7 +143,7 @@ export function SensitivityMatrix({
       <div className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#121214] to-transparent sm:hidden" aria-hidden="true" />
       </div>
       <p className="px-4 pb-4 text-[11px] leading-5 text-[#8E8E99]">
-        Each cell reruns the complete model with the displayed stage-1 growth and {regulatoryFcfe ? "Cost of Equity" : "current WACC"}; the center preserves all active Overview assumptions.
+        Each cell reruns the complete model with the displayed stage-1 growth and {regulatoryFcfe ? "Cost of Equity" : "current WACC"}. The center cell preserves all active Overview assumptions.
       </p>
     </GlassCard>
   )

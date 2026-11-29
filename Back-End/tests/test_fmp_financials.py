@@ -196,10 +196,15 @@ def test_fmp_cache_failure_returns_provider_data_with_warning():
     now = datetime(2026, 7, 12, 8, tzinfo=UTC)
 
     class BrokenCache:
+        get_calls = 0
+        put_calls = 0
+
         async def get_financial(self, ticker, data_type, *, now=None):
+            self.get_calls += 1
             raise RuntimeError("cache offline")
 
         async def upsert_financial(self, *args, **kwargs):
+            self.put_calls += 1
             raise RuntimeError("cache offline")
 
     class FakeProvider(FMPFinancialsProvider):
@@ -210,10 +215,15 @@ def test_fmp_cache_failure_returns_provider_data_with_warning():
                 return []
             return [{"date": "2026-03-31", "period": "Q1", "reportedCurrency": "USD"}]
 
-    provider = FakeProvider(api_key="test", cache=BrokenCache(), now=lambda: now)
-    result = asyncio.run(provider.fetch_financials("AAPL"))
+    broken_cache = BrokenCache()
+    provider = FakeProvider(api_key="test", cache=broken_cache, now=lambda: now)
+    result = asyncio.run(provider.fetch_financials("KO"))
 
     assert result["statements"]["income_statement"]["annual"]
+    # Short-circuit after the first read failure so a single fetch_financials call
+    # does not wait on 16 consecutive cache timeouts.
+    assert broken_cache.get_calls == 1
+    assert broken_cache.put_calls == 0
     assert "SUPABASE_CACHE_READ_UNAVAILABLE" not in result["warnings"]
     assert "SUPABASE_CACHE_WRITE_UNAVAILABLE" not in result["warnings"]
 

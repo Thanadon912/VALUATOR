@@ -23,21 +23,36 @@ function isRecord(value: unknown): value is JsonRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
-async function fetchJson(path: string): Promise<JsonRecord> {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    next: { revalidate: REVALIDATE_SECONDS },
-    signal: AbortSignal.timeout(90000),
-  })
+/**
+ * Fetches a backend JSON endpoint with a single automatic retry on transient
+ * network/5xx errors so cold-start bursts do not degrade the featured walkthrough.
+ */
+async function fetchJson(path: string, retries = 1): Promise<JsonRecord> {
+  let lastError: unknown
+  for (let attempt = 0; attempt <= retries; attempt += 1) {
+    try {
+      const response = await fetch(`${API_BASE_URL}${path}`, {
+        next: { revalidate: REVALIDATE_SECONDS },
+        signal: AbortSignal.timeout(90000),
+      })
 
-  if (!response.ok) {
-    throw new Error(`${path} returned ${response.status}`)
-  }
+      if (!response.ok) {
+        throw new Error(`${path} returned ${response.status}`)
+      }
 
-  const payload: unknown = await response.json()
-  if (!isRecord(payload)) {
-    throw new Error(`${path} returned an invalid payload`)
+      const payload: unknown = await response.json()
+      if (!isRecord(payload)) {
+        throw new Error(`${path} returned an invalid payload`)
+      }
+      return payload
+    } catch (error) {
+      lastError = error
+      if (attempt < retries) {
+        await new Promise((resolve) => setTimeout(resolve, 250))
+      }
+    }
   }
-  return payload
+  throw lastError instanceof Error ? lastError : new Error(`${path} unavailable`)
 }
 
 function nestedRecord(parent: JsonRecord | undefined, key: string) {
@@ -118,21 +133,29 @@ export async function GET(request: Request) {
 
   const providers = [...new Set([...summarySources, ...collectTelemetrySources(engines)])]
   const completedEngines = Object.values(engines).filter(Boolean).length
+  const status = completedEngines > 0 ? (completedEngines === 5 ? "complete" : "partial") : "unavailable"
+
+  // Never cache partial or unavailable walkthrough payloads for 1 hour so a
+  // transient cold-start hiccup does not freeze an incomplete walkthrough.
+  const cacheControl =
+    status === "complete"
+      ? `public, s-maxage=${REVALIDATE_SECONDS}, stale-while-revalidate=86400`
+      : "no-store, max-age=0"
 
   return NextResponse.json(
     {
       ticker: FEATURED_TICKER,
       company_name: companyName,
       fetched_at: new Date().toISOString(),
-      cache_ttl_seconds: REVALIDATE_SECONDS,
-      status: completedEngines > 0 ? (completedEngines === 5 ? "complete" : "partial") : "unavailable",
+      cache_ttl_seconds: status === "complete" ? REVALIDATE_SECONDS : 0,
+      status,
       providers,
       engines,
       warnings,
     },
     {
       headers: {
-        "Cache-Control": `public, s-maxage=${REVALIDATE_SECONDS}, stale-while-revalidate=86400`,
+        "Cache-Control": cacheControl,
         ...rateLimitHeaders(rateLimit),
       },
     },

@@ -100,12 +100,12 @@ async def api_security_middleware(request: Request, call_next):
             retry_after=retry_after,
         )
 
-    slot = _security.concurrency_slot(group)
+    slot, wait_timeout = _security.concurrency_slot(group)
     acquired = False
     try:
         if slot is not None:
             try:
-                await asyncio.wait_for(slot.acquire(), timeout=0.05)
+                await asyncio.wait_for(slot.acquire(), timeout=wait_timeout)
                 acquired = True
             except TimeoutError:
                 return security_error(

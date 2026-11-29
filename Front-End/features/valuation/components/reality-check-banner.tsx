@@ -2,6 +2,7 @@
 
 import { Gauge } from "lucide-react"
 import { fmt } from "@/lib/valuation"
+import { describeExpectationGap } from "../lib/valuation-interpretation"
 
 type ValuationSegment = {
   name: string;
@@ -26,6 +27,10 @@ type ValuationPayload = {
     implied_stage_1_revenue_cagr?: number | null;
     implied_operating_margin?: number | null;
     implied_target_ebit_margin?: number | null;
+  };
+  underlying_assumptions?: {
+    stage_1_growth_rate?: number | null;
+    ebit_margin?: number | null;
   };
 };
 
@@ -64,6 +69,16 @@ export function RealityCheckBanner({ data }: { data: ValuationPayload }) {
   if (!resolved || typeof marketPrice !== "number" || !Number.isFinite(marketPrice) || marketPrice <= 0) return null;
 
   const { requiredCagr, margin, subject } = resolved
+  const growthBenchmark = describeExpectationGap(
+    requiredCagr,
+    data?.underlying_assumptions?.stage_1_growth_rate,
+    "revenue growth",
+  )
+  const marginBenchmark = describeExpectationGap(
+    margin,
+    data?.underlying_assumptions?.ebit_margin,
+    "operating margin",
+  )
 
   return (
     <div className="relative overflow-hidden rounded-xl border border-amber-500/30 bg-amber-500/5">
@@ -99,8 +114,14 @@ export function RealityCheckBanner({ data }: { data: ValuationPayload }) {
               </span>{" "}</> : null}
             for the next {horizonYears} years.
           </p>
+          {growthBenchmark || marginBenchmark ? (
+            <p className="mt-1.5 text-xs leading-5 text-[#B8B8C2]">
+              <strong className="font-semibold text-amber-200/90">Baseline comparison: </strong>
+              {[growthBenchmark?.summaryText, marginBenchmark?.summaryText].filter(Boolean).join(" · ")}.
+            </p>
+          ) : null}
           <p className="mt-2 text-sm font-medium text-amber-200/90">
-            Review whether these model-implied requirements are supported by the available evidence; they are not a forecast.
+            Check whether the reported financials support these numbers. They are model requirements, not a forecast.
           </p>
         </div>
       </div>

@@ -18,6 +18,10 @@ data, add unapproved pages, or copy unrelated modules into the product.
   revert unrelated dirty files unless the user explicitly asks.
 - Prefer existing project patterns, local helpers, schemas, and components over
   introducing new abstractions.
+- Write code following clean architecture principles: separate domain/interpretation
+  logic and pure data-formatting helpers from UI presentation components, and add
+  concise, meaningful comments explaining non-trivial domain rules, financial
+  interpretation logic, and state transitions.
 - Use real provider/API data only. If data is missing, surface a missing-input
   or unavailable state instead of fabricating fallback values.
 - For frontend work, preserve the approved dark glassmorphism visual system,

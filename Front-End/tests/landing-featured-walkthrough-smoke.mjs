@@ -20,7 +20,10 @@ async function scrollToSceneProgress(page, progress) {
   }, { progress })
 }
 
-const browser = await chromium.launch({ headless: true })
+const browser = await chromium.launch({
+  headless: true,
+  channel: process.env.E2E_BROWSER_CHANNEL || undefined,
+})
 const desktopViewport = { width: 1920, height: 1012 }
 const page = await browser.newPage({ viewport: desktopViewport, deviceScaleFactor: 1 })
 const consoleErrors = []

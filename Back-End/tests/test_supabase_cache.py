@@ -12,6 +12,7 @@ from app.repositories.supabase_cache import (
     CacheUnavailableError,
     NewsCacheRecord,
     SupabaseCacheRepository,
+    reset_unavailable_cooldown,
 )
 
 
@@ -129,6 +130,7 @@ def test_news_upsert_uses_per_ticker_url_conflict_key():
 
 
 def test_repository_translates_client_failure_without_leaking_detail():
+    reset_unavailable_cooldown()
     client = FakeClient(RuntimeError("credential=must-not-be-surfaced"))
     repository = SupabaseCacheRepository(client)
 
@@ -136,6 +138,7 @@ def test_repository_translates_client_failure_without_leaking_detail():
         asyncio.run(repository.list_news("AAPL"))
 
     assert "credential" not in str(exc_info.value)
+    reset_unavailable_cooldown()
 
 
 def test_default_repository_is_scoped_to_the_current_event_loop(monkeypatch):
@@ -165,3 +168,20 @@ def test_default_repository_is_scoped_to_the_current_event_loop(monkeypatch):
 
     assert len(created_clients) == 2
     assert all(client._postgrest.closed for client in created_clients)
+
+
+def test_repository_failure_trips_fast_fail_cooldown_until_reset():
+    reset_unavailable_cooldown()
+    client = FakeClient(RuntimeError("timeout"), [])
+    repository = SupabaseCacheRepository(client)
+
+    with pytest.raises(CacheUnavailableError, match="Supabase cache request failed"):
+        asyncio.run(repository.list_news("KO"))
+
+    # Subsequent calls fail fast in 0ms without hitting the underlying client
+    with pytest.raises(CacheUnavailableError, match="cooldown"):
+        asyncio.run(repository.list_news("KO"))
+    assert len(client.calls) == 1
+
+    reset_unavailable_cooldown()
+    assert asyncio.run(repository.list_news("KO")) == []

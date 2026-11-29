@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { Landmark } from "lucide-react"
 import { GlassCard, CardHeading } from "@/components/ui/glass-card"
+import { describeMarginOfSafety } from "../lib/valuation-interpretation"
 
 /** Matches the actual FastAPI /api/v1/valuation/asset-based response. */
 export interface AssetBasedData {
@@ -30,6 +31,8 @@ export interface AssetBasedData {
 }
 
 export function AssetBasedCard({ data }: { data: AssetBasedData }) {
+  // Toggle between Standard Book Value (Assets - Liabilities) and
+  // Tangible Net-Net (strips Goodwill & Intangibles that cannot be liquidated easily).
   const [tangible, setTangible] = useState(false)
   const ua = data.underlying_assumptions;
 
@@ -92,6 +95,11 @@ export function AssetBasedCard({ data }: { data: AssetBasedData }) {
             <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[#FFFFFF]">
               {money(nav)}
             </p>
+            <p className="mt-1 text-[11px] text-[#8E8E99]">
+              {tangible
+                ? "Excludes goodwill & intangibles"
+                : "Total assets minus liabilities"}
+            </p>
           </div>
           <div className="flex flex-col justify-between rounded-md border border-[#242429] bg-[#121214] p-3">
             <p className="text-xs text-[#8E8E99]">Margin of Safety</p>
@@ -105,8 +113,16 @@ export function AssetBasedCard({ data }: { data: AssetBasedData }) {
               {margin >= 0 ? "+" : ""}
               {margin.toFixed(1)}%
             </span> : <span className="mt-1 font-mono text-sm text-[#8E8E99]">Unavailable</span>}
+            <p className="mt-1 text-[11px] text-[#8E8E99]">{describeMarginOfSafety(margin)}</p>
           </div>
         </div>
+
+        <p className="mt-4 rounded-sm border border-[#242429] bg-[#0B0B0C] px-3.5 py-2.5 text-xs leading-5 text-[#8E8E99]">
+          <strong className="font-semibold text-[#B8B8C2]">How to read this: </strong>
+          {tangible
+            ? "Tangible Net-Net strips out goodwill and intangible assets to show strict physical liquidation value."
+            : "Book Value measures accounting net worth today with zero future growth. Asset-light or high-margin companies typically trade well above their balance-sheet NAV."}
+        </p>
       </div>
     </GlassCard>
   )

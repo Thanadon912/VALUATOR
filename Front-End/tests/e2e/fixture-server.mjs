@@ -7,6 +7,7 @@ const companyByTicker = {
   TSLA: "Tesla, Inc.",
   JPM: "JPMorgan Chase & Co.",
   KO: "The Coca-Cola Company",
+  MSFT: "Microsoft Corporation",
 };
 
 // Deterministic Supabase Auth + user-owned table state. Every saved-stock

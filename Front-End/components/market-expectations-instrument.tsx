@@ -23,13 +23,13 @@ const stages = [
     id: "assumptions",
     label: "Model basis",
     title: "Facts and judgment stay apart.",
-    copy: "Market inputs and reported financials remain traceable while discount rates and model choices are presented as assumptions—not facts.",
+    copy: "Market inputs and reported financials stay traceable while discount rates and model choices are shown as assumptions, not facts.",
   },
   {
     id: "methods",
     label: "Simulation",
     title: "Uncertainty, made visible.",
-    copy: "10,000 Monte Carlo paths frame DCF uncertainty; five independent engines keep that range in economic context.",
+    copy: "10,000 Monte Carlo runs map out DCF uncertainty, while five independent engines place that range in clear economic context.",
   },
   {
     id: "expectations",
@@ -181,7 +181,7 @@ export function MarketExpectationsInstrument() {
 
   useEffect(() => {
     const scene = desktopSceneRef.current
-    if (!scene || reduceMotion) return
+    if (!scene) return
 
     let frame = 0
     let settleTimer = 0
@@ -192,13 +192,31 @@ export function MarketExpectationsInstrument() {
         const distance = Math.max(1, scene.offsetHeight - window.innerHeight)
         const progress = Math.min(1, Math.max(0, -rect.top / distance))
         scrollYProgress.set(progress)
-        const nextIndex = Math.min(stages.length - 1, Math.round(progress * (stages.length - 1)))
-        setActiveIndex((current) => current === nextIndex ? current : nextIndex)
+        // Apply 0.025 hysteresis around stage midpoint thresholds (1/6, 3/6, 5/6)
+        // so scrolling near a chapter boundary never thrashes between adjacent stages.
+        const step = 1 / (stages.length - 1)
+        const hysteresis = 0.025
+        setActiveIndex((current) => {
+          let nextIndex = current
+          while (
+            nextIndex < stages.length - 1 &&
+            progress >= (nextIndex + 0.5) * step + hysteresis
+          ) {
+            nextIndex += 1
+          }
+          while (
+            nextIndex > 0 &&
+            progress <= (nextIndex - 0.5) * step - hysteresis
+          ) {
+            nextIndex -= 1
+          }
+          return nextIndex
+        })
       })
     }
 
     const settle = () => {
-      if (scrollAnimationRef.current) return
+      if (reduceMotion || scrollAnimationRef.current) return
       const rect = scene.getBoundingClientRect()
       const distance = Math.max(1, scene.offsetHeight - window.innerHeight)
       const rawProgress = -rect.top / distance
@@ -240,24 +258,23 @@ export function MarketExpectationsInstrument() {
     }
   }, [reduceMotion, scrollToStage, scrollYProgress])
 
-  const displayedIndex = reduceMotion ? stages.length - 1 : activeIndex
-  const activeStage = stages[displayedIndex]
-
   return (
     <section id="instrument" className="valuator-instrument relative bg-[#0B0B0C]">
       <div ref={desktopSceneRef} data-instrument-scene className={`instrument-scroll-scene relative hidden lg:block ${reduceMotion ? "instrument-scroll-scene--static" : ""}`}>
         <span id="methods-desktop" className="pointer-events-none absolute left-0 top-1/2" aria-hidden="true" />
         <div className="mx-auto grid w-full max-w-[90rem] grid-cols-[minmax(20rem,0.7fr)_minmax(36rem,1.3fr)] items-start gap-14 px-8 xl:gap-20">
           <div className="instrument-narrative">
-            {reduceMotion ? (
-              <StaticNarrative stage={activeStage} index={displayedIndex} />
-            ) : stages.map((stage, index) => (
-              <ScrollNarrative key={stage.id} stage={stage} index={index} progress={scrollYProgress} />
+            {stages.map((stage, index) => (
+              reduceMotion ? (
+                <StaticNarrative key={stage.id} stage={stage} index={index} />
+              ) : (
+                <ScrollNarrative key={stage.id} stage={stage} index={index} progress={scrollYProgress} />
+              )
             ))}
           </div>
           <div className="instrument-pinned">
             <InstrumentFace
-              activeIndex={displayedIndex}
+              activeIndex={activeIndex}
               data={data}
               error={error}
               isLoading={isLoading}
@@ -433,6 +450,29 @@ function InstrumentFace({
           </div>
         ) : null}
       </div>
+
+      <footer className="relative z-10 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-white/12 bg-[#0E0E10]/80 px-4 py-3 text-xs sm:grid sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-4 sm:px-7 sm:py-3.5">
+        <div>
+          <p className="text-[11px] uppercase tracking-wider text-[#8E8E99]">Stage</p>
+          <p className="mt-0.5 font-mono font-semibold text-[#FFFFFF]">{stageIndex + 1} / {stages.length}</p>
+        </div>
+        <div className="hidden min-w-0 truncate text-[#8E8E99] sm:block">
+          {validMethods.length ? (
+            <span className="font-mono text-[11px] text-[#B8B8C2]">
+              {validMethods.map((m) => `${m.label}: ${formatMoney(m.value)}`).join(" · ")}
+            </span>
+          ) : (
+            <span>Sourced evidence trail active</span>
+          )}
+        </div>
+        <Link
+          href={`/stocks/${ticker}/valuation`}
+          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 font-semibold text-[#C6F432] transition-colors hover:text-[#D4F759]"
+        >
+          Full {ticker} analysis
+          <ArrowUpRight className="size-3.5" aria-hidden="true" />
+        </Link>
+      </footer>
     </div>
   )
 }
@@ -505,16 +545,29 @@ function EvidenceState({ data, methods }: { data: FeaturedResponse | undefined; 
   return (
     <div>
       <StateHeading title="Provider record" copy="Only returned provider values enter the walkthrough." />
-      <div className="mt-6 grid gap-px border border-white/12 bg-white/12 sm:grid-cols-2">
+      <div className="mt-5 grid gap-px border border-white/12 bg-white/12 sm:grid-cols-2">
         <EvidenceCell label="Ticker" value={data?.ticker ?? "Unavailable"} />
         <EvidenceCell label="Engine responses" value={`${returned} of 5 returned`} />
         <EvidenceCell label="Response timestamp" value={formatTimestamp(data?.fetched_at)} />
         <EvidenceCell label="Cache policy" value="1 hour · background refresh" />
       </div>
-      <div className="mt-6">
+      <div className="mt-5">
+        <p className="text-xs font-semibold text-[#8E8E99]">Complete 5-engine evidence readout</p>
+        <div className="mt-2.5 grid gap-px border border-white/12 bg-white/12 sm:grid-cols-5">
+          {methods.map((method) => (
+            <div key={method.key} className="bg-[#121214] px-3 py-2.5">
+              <p className="truncate text-[11px] text-[#8E8E99]">{method.label}</p>
+              <p className="mt-1 font-mono text-xs font-semibold text-[#FFFFFF]">
+                {method.value !== null ? formatMoney(method.value) : method.status.replaceAll("_", " ")}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="mt-5">
         <p className="text-xs font-semibold text-[#8E8E99]">Providers reported by the response</p>
-        <div className="mt-3.5 flex flex-wrap gap-2.5">
-          {providers.length ? providers.map((provider) => <span key={provider} className="border border-white/16 bg-[#0E0E10]/50 px-4 py-2 text-xs text-[#B8B8C2]">{provider}</span>) : <span className="text-sm text-[#8E8E99]">Provider names unavailable in this response.</span>}
+        <div className="mt-2.5 flex flex-wrap gap-2">
+          {providers.length ? providers.map((provider) => <span key={provider} className="border border-white/16 bg-[#0E0E10]/50 px-3.5 py-1.5 text-xs text-[#B8B8C2]">{provider}</span>) : <span className="text-sm text-[#8E8E99]">Provider names unavailable in this response.</span>}
         </div>
       </div>
     </div>
@@ -595,7 +648,11 @@ function MonteCarloRange({ method, reduceMotion, progress }: { method: MethodDat
         <MonteCarloValue label="P50 · Base" value={method.median} emphasized />
         <MonteCarloValue label="P90 · Bull" value={method.high} align="right" />
       </motion.div>
-      <div className="relative mt-3.5 h-6" aria-label={`Monte Carlo range from ${formatMoney(method.low)} to ${formatMoney(method.high)}, median ${formatMoney(method.median)}`}>
+      <div
+        className="relative mt-3.5 h-6"
+        role="img"
+        aria-label={`Monte Carlo range from ${formatMoney(method.low)} to ${formatMoney(method.high)}, median ${formatMoney(method.median)}`}
+      >
         <div className="absolute inset-x-0 top-1/2 h-px bg-white/16" />
         <motion.div
           className="absolute inset-x-0 top-1/2 h-2 origin-center -translate-y-1/2 bg-[#C6F432]/28"
