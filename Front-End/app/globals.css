@@ -872,7 +872,7 @@ body,
 
 .instrument-face {
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   width: 100%;
   height: min(52rem, calc(100svh - 5.5rem));
   min-height: 0;
@@ -960,7 +960,7 @@ body,
   .instrument-face {
     height: auto;
     min-height: 38rem;
-    grid-template-rows: auto 4px auto;
+    grid-template-rows: auto 4px auto auto;
   }
 
   .instrument-viewport {
@@ -978,10 +978,5 @@ body,
   .instrument-pinned * {
     animation-duration: .01ms !important;
     transition-duration: .01ms !important;
-  }
-
-  .instrument-scroll-scene--static .instrument-pinned {
-    position: relative;
-    top: auto;
   }
 }

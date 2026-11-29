@@ -550,6 +550,8 @@ test("simulation shows Monte Carlo percentiles and responsive reverse DCF", asyn
   await expect(cagr).toHaveText(/12\.0/);
   await expect(margin).toHaveText(/19\.0/);
   await expect(page.getByText(/Stage-1 requirements are not terminal assumptions/)).toBeVisible();
+  await expect(page.getByText("How Reverse DCF works:", { exact: false })).toBeVisible();
+  await expect(page.getByText(/Model baseline: 10\.0% · Market requires \+2\.0 pts higher revenue growth/)).toBeVisible();
 
   const scenarioSlider = page.getByRole("slider", { name: "Explore feasible growth and margin pairs" });
   const sliderBox = await scenarioSlider.boundingBox();

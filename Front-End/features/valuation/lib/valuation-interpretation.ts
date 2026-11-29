@@ -305,3 +305,46 @@ export function describeMonteCarloLivePercentile(
   return `In plain English: ${shareAbove.toFixed(1)}% of our 10,000 simulated scenarios support a fair value at or above today's $${fmt.money(livePrice)} market price.`
 }
 
+/**
+ * Compares a Reverse-DCF market-implied rate (in percentage points, e.g. 12.0)
+ * against the company's current baseline model assumption (in decimal, e.g. 0.10)
+ * so non-professional investors have a concrete benchmark.
+ */
+export function describeExpectationGap(
+  requiredPercent: number | null | undefined,
+  baselineDecimal: number | null | undefined,
+  metricLabel: string,
+): {
+  baselinePercent: number
+  deltaPercentagePoints: number
+  summaryText: string
+} | null {
+  if (
+    typeof requiredPercent !== "number" ||
+    !Number.isFinite(requiredPercent) ||
+    typeof baselineDecimal !== "number" ||
+    !Number.isFinite(baselineDecimal)
+  ) {
+    return null
+  }
+  const baselinePercent = baselineDecimal * 100
+  const deltaPercentagePoints = requiredPercent - baselinePercent
+  const absDelta = Math.abs(deltaPercentagePoints)
+
+  let summaryText: string
+  if (absDelta < 0.2) {
+    summaryText = `Aligned with model baseline (${baselinePercent.toFixed(1)}% ${metricLabel})`
+  } else if (deltaPercentagePoints > 0) {
+    summaryText = `Model baseline: ${baselinePercent.toFixed(1)}% · Market requires +${absDelta.toFixed(1)} pts higher ${metricLabel}`
+  } else {
+    summaryText = `Model baseline: ${baselinePercent.toFixed(1)}% · Market prices in ${absDelta.toFixed(1)} pts lower ${metricLabel}`
+  }
+
+  return {
+    baselinePercent,
+    deltaPercentagePoints,
+    summaryText,
+  }
+}
+
+

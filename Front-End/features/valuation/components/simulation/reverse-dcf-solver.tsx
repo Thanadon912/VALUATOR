@@ -4,6 +4,7 @@ import { useState } from "react"
 import { motion } from "framer-motion"
 import { RotateCcw, Target } from "lucide-react"
 import { GlassCard, CardHeading } from "@/components/ui/glass-card"
+import { describeExpectationGap } from "../../lib/valuation-interpretation"
 
 type ValuationSegment = {
   name: string;
@@ -57,6 +58,7 @@ type ValuationPayload = {
     discount_rate?: number;
     wacc?: number;
     cost_of_equity?: number;
+    ebit_margin?: number;
   };
   reverse_dcf_sotp?: {
     is_active?: boolean;
@@ -77,10 +79,12 @@ function Metric({
   label,
   value,
   suffix,
+  benchmarkNote,
 }: {
   label: string
   value: number
   suffix: string
+  benchmarkNote?: string | null
 }) {
   return (
     <div className="rounded-md border border-[#242429] bg-[#0B0B0C] px-5 py-4">
@@ -97,6 +101,11 @@ function Metric({
         </motion.span>
         <span className="font-mono text-2xl font-semibold text-[#C6F432]/75">{suffix}</span>
       </div>
+      {benchmarkNote ? (
+        <p className="mt-2 border-t border-[#242429] pt-2 text-xs leading-5 text-[#B8B8C2]">
+          {benchmarkNote}
+        </p>
+      ) : null}
     </div>
   )
 }
@@ -489,14 +498,43 @@ export function ReverseDcfSolver({ data }: { data: ValuationPayload }) {
 
         {/* Solved expectations */}
         <div className="flex flex-col justify-center gap-4">
-          <Metric label="Required Stage-1 Revenue Growth" value={impliedCagr} suffix="%" />
-          <Metric label={`Required Target EBIT Margin (${segmentName})`} value={impliedMargin} suffix="%" />
+          <Metric
+            label="Required Stage-1 Revenue Growth"
+            value={impliedCagr}
+            suffix="%"
+            benchmarkNote={
+              describeExpectationGap(
+                impliedCagr,
+                activeData.underlying_assumptions?.stage_1_growth_rate,
+                "revenue growth",
+              )?.summaryText
+            }
+          />
+          <Metric
+            label={`Required Target EBIT Margin (${segmentName})`}
+            value={impliedMargin}
+            suffix="%"
+            benchmarkNote={
+              describeExpectationGap(
+                impliedMargin,
+                activeData.underlying_assumptions?.ebit_margin,
+                "operating margin",
+              )?.summaryText
+            }
+          />
           {terminalGrowth != null && terminalMargin != null ? (
             <p className="rounded-md border border-[#242429] bg-[#0B0B0C] px-4 py-3 text-xs leading-5 text-[#B8B8C2]">
               The solved trajectory fades to {(terminalGrowth * 100).toFixed(1)}% terminal growth and {(terminalMargin * 100).toFixed(1)}% terminal EBIT margin{horizonYears ? ` after ${horizonYears} years` : ""}. Stage-1 requirements are not terminal assumptions.
             </p>
           ) : null}
         </div>
+      </div>
+
+      <div className="border-t border-[#242429] px-5 py-4">
+        <p className="rounded-sm border border-[#242429] bg-[#0B0B0C] px-3.5 py-2.5 text-xs leading-5 text-[#8E8E99]">
+          <strong className="font-semibold text-[#B8B8C2]">How Reverse DCF works: </strong>
+          Instead of guessing future growth to calculate a fair value, Reverse DCF starts with the target stock price (<span className="font-mono text-[#FFFFFF]">${displayPrice.toFixed(2)}</span>) and works backward to solve for the exact revenue growth and operating profitability the company must deliver to justify that price. Use the slider to explore trade-offs between higher margins and faster revenue growth.
+        </p>
       </div>
 
       <style jsx>{`
