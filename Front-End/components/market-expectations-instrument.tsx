@@ -451,12 +451,12 @@ function InstrumentFace({
         ) : null}
       </div>
 
-      <footer className="relative z-10 grid grid-cols-[auto_1fr_auto] items-center gap-4 border-t border-white/12 bg-[#0E0E10]/80 px-6 py-3.5 text-xs sm:px-7">
+      <footer className="relative z-10 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-white/12 bg-[#0E0E10]/80 px-4 py-3 text-xs sm:grid sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-4 sm:px-7 sm:py-3.5">
         <div>
           <p className="text-[11px] uppercase tracking-wider text-[#8E8E99]">Stage</p>
           <p className="mt-0.5 font-mono font-semibold text-[#FFFFFF]">{stageIndex + 1} / {stages.length}</p>
         </div>
-        <div className="min-w-0 truncate text-[#8E8E99]">
+        <div className="hidden min-w-0 truncate text-[#8E8E99] sm:block">
           {validMethods.length ? (
             <span className="font-mono text-[11px] text-[#B8B8C2]">
               {validMethods.map((m) => `${m.label}: ${formatMoney(m.value)}`).join(" · ")}
