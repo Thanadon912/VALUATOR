@@ -37,6 +37,10 @@ export function RICard({ data }: { data: RIData }) {
   const bookPct = data.underlying_assumptions.book_value_component_percentage;
   const wealthPct = data.underlying_assumptions.future_wealth_component_percentage;
   const costOfEquity = data.underlying_assumptions.cost_of_equity;
+
+  // When both components are positive, render a proportional pie chart.
+  // When future wealth is negative (ROE < Cost of Equity), fall back to a signed value bridge
+  // so we never plot a misleading negative pie slice.
   const signedComponentsAvailable = (
     typeof bookComponent === "number"
     && Number.isFinite(bookComponent)
@@ -78,62 +82,68 @@ export function RICard({ data }: { data: RIData }) {
           </span>
         }
       />
-      {compositionAvailable ? <div className="flex items-center gap-4 p-5">
-        <div className="relative h-36 w-36 shrink-0">
-          <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1} initialDimension={{ width: 144, height: 144 }}>
-            <PieChart>
-              <Pie
-                data={chartData}
-                dataKey="value"
-                innerRadius="66%"
-                outerRadius="100%"
-                paddingAngle={3}
-                startAngle={90}
-                endAngle={-270}
-                stroke="none"
-                isAnimationActive={false}
-              >
-                {chartData.map((d) => (
-                  <Cell key={d.name} fill={d.fill} />
-                ))}
-              </Pie>
-              <Tooltip
-                formatter={(val) => [typeof val === "number" ? `$${fmt.money(val)}` : "N/A", ""]}
-                contentStyle={{ backgroundColor: "#0B0B0C", borderColor: "#242429", color: "#FFFFFF" }}
-                itemStyle={{ color: "#C6F432" }}
-              />
-            </PieChart>
-          </ResponsiveContainer>
-          
-          <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
-            <span className="text-xs text-[#8E8E99] font-medium">
-              Intrinsic
-            </span>
-            <span className="text-base sm:text-lg font-mono font-bold tracking-tighter text-[#C6F432] mt-0.5">
-              ${fmt.money(total)}
-            </span>
+      {compositionAvailable ? <div className="p-5">
+        <div className="flex items-center gap-4">
+          <div className="relative h-36 w-36 shrink-0">
+            <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1} initialDimension={{ width: 144, height: 144 }}>
+              <PieChart>
+                <Pie
+                  data={chartData}
+                  dataKey="value"
+                  innerRadius="66%"
+                  outerRadius="100%"
+                  paddingAngle={3}
+                  startAngle={90}
+                  endAngle={-270}
+                  stroke="none"
+                  isAnimationActive={false}
+                >
+                  {chartData.map((d) => (
+                    <Cell key={d.name} fill={d.fill} />
+                  ))}
+                </Pie>
+                <Tooltip
+                  formatter={(val) => [typeof val === "number" ? `$${fmt.money(val)}` : "N/A", ""]}
+                  contentStyle={{ backgroundColor: "#0B0B0C", borderColor: "#242429", color: "#FFFFFF" }}
+                  itemStyle={{ color: "#C6F432" }}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+            
+            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
+              <span className="text-xs text-[#8E8E99] font-medium">
+                Intrinsic
+              </span>
+              <span className="text-base sm:text-lg font-mono font-bold tracking-tighter text-[#C6F432] mt-0.5">
+                ${fmt.money(total)}
+              </span>
+            </div>
+          </div>
+          <div className="flex-1 space-y-4">
+                <Legend
+                  color="bg-[#8E8E99]"
+                  label="Book Value"
+                  value={`$${fmt.money(bookComponent!)}`}
+                  pct={bookPct!}
+                />
+                <Legend
+                  color="bg-[#C6F432]"
+                  label="PV of Future Wealth"
+                  value={`$${fmt.money(pvFutureWealth!)}`}
+                  pct={wealthPct!}
+                />
+            <div className="flex items-center justify-between border-t border-[#242429] pt-3">
+              <span className="text-xs text-[#8E8E99]">ROE</span>
+              <span className="font-mono text-sm font-medium tabular-nums text-[#C6F432]">
+                {fmt.pct(roe * 100)}
+              </span>
+            </div>
           </div>
         </div>
-        <div className="flex-1 space-y-4">
-              <Legend
-                color="bg-[#8E8E99]"
-                label="Book Value"
-                value={`$${fmt.money(bookComponent!)}`}
-                pct={bookPct!}
-              />
-              <Legend
-                color="bg-[#C6F432]"
-                label="PV of Future Wealth"
-                value={`$${fmt.money(pvFutureWealth!)}`}
-                pct={wealthPct!}
-              />
-          <div className="flex items-center justify-between border-t border-[#242429] pt-3">
-            <span className="text-xs text-[#8E8E99]">ROE</span>
-            <span className="font-mono text-sm font-medium tabular-nums text-[#C6F432]">
-              {fmt.pct(roe * 100)}
-            </span>
-          </div>
-        </div>
+        <p className="mt-4 rounded-sm border border-[#242429] bg-[#0B0B0C] px-3.5 py-2.5 text-xs leading-5 text-[#8E8E99]">
+          <strong className="font-semibold text-[#B8B8C2]">How to read this: </strong>
+          Starts with current accounting Book Value (${fmt.money(bookComponent!)}) and adds PV of Future Wealth (${fmt.money(pvFutureWealth!)})—the extra value created because Return on Equity ({fmt.pct(roe * 100)}) exceeds the shareholder Cost of Equity{typeof costOfEquity === "number" && Number.isFinite(costOfEquity) ? ` (${fmt.pct(costOfEquity * 100)})` : ""}.
+        </p>
       </div> : signedComponentsAvailable ? (
         <div className="p-5" data-testid="ri-signed-value-bridge">
           <div className="overflow-hidden rounded-md border border-[#242429] bg-[#0B0B0C]">

@@ -25,6 +25,8 @@ export interface DDMData {
 }
 
 export function DDMCard({ data }: { data: DDMData }) {
+  // DDM is only applicable when a company pays a sustainable cash dividend where
+  // Cost of Equity (Ke) exceeds the dividend growth rate (g_div).
   const isDdmApplicable = data.underlying_assumptions.is_ddm_applicable;
   const isInapplicable =
     data.valuation_status === "INAPPLICABLE" ||
@@ -73,19 +75,31 @@ export function DDMCard({ data }: { data: DDMData }) {
               </p>
             </div>
           </div>
+          <p className="mt-4 rounded-sm border border-[#242429] bg-[#0B0B0C] px-3.5 py-2.5 text-xs leading-5 text-[#8E8E99]">
+            <strong className="font-semibold text-[#B8B8C2]">Why this is normal: </strong>
+            Many growth and technology companies retain their profits to reinvest in the business or buy back shares rather than paying cash dividends. Use DCF and Residual Income to evaluate their intrinsic value.
+          </p>
         </div>
       ) : (
-        <div className="grid gap-px bg-[#242429] sm:grid-cols-2">
-          <DdmMetric label="Annual Dividend / Share" value={money(dps)} />
-          <DdmMetric label="Dividend Growth CAGR" value={percent(dgr, true)} />
-          <DdmMetric label="Cost of Equity" value={percent(ke, true)} />
-          <DdmMetric label="Dividend Payout Ratio" value={percent(payoutRatio)} />
-          <DdmMetric label="Dividend Yield" value={percent(dividendYield, true)} />
-          <DdmMetric
-            label="Margin of Safety"
-            value={typeof upside === "number" && Number.isFinite(upside) ? `${upside >= 0 ? "+" : ""}${upside.toFixed(1)}%` : "N/A"}
-            accent={typeof upside === "number" ? upside >= 0 : undefined}
-          />
+        <div>
+          <div className="grid gap-px bg-[#242429] sm:grid-cols-2">
+            <DdmMetric label="Annual Dividend / Share" value={money(dps)} />
+            <DdmMetric label="Dividend Growth CAGR" value={percent(dgr, true)} />
+            <DdmMetric label="Cost of Equity" value={percent(ke, true)} />
+            <DdmMetric label="Dividend Payout Ratio" value={percent(payoutRatio)} />
+            <DdmMetric label="Dividend Yield" value={percent(dividendYield, true)} />
+            <DdmMetric
+              label="Margin of Safety"
+              value={typeof upside === "number" && Number.isFinite(upside) ? `${upside >= 0 ? "+" : ""}${upside.toFixed(1)}%` : "N/A"}
+              accent={typeof upside === "number" ? upside >= 0 : undefined}
+            />
+          </div>
+          <div className="border-t border-[#242429] p-4">
+            <p className="rounded-sm border border-[#242429] bg-[#0B0B0C] px-3.5 py-2.5 text-xs leading-5 text-[#8E8E99]">
+              <strong className="font-semibold text-[#B8B8C2]">How to read this: </strong>
+              Values the stock strictly on the cash dividends returned directly to shareholders, growing at {percent(dgr, true)} per year and discounted at the {percent(ke, true)} Cost of Equity.
+            </p>
+          </div>
         </div>
       )}
     </GlassCard>

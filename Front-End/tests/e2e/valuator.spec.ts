@@ -316,7 +316,7 @@ test("overview renders an applicable dividend discount model", async ({ page, re
   await expect(page.getByText(`Value ${formattedMoney(payload.computed_fair_value)}`, { exact: true })).toBeVisible();
   await expect(page.getByText("Annual Dividend / Share", { exact: true })).toBeVisible();
   await expect(page.getByText("DDM not applicable", { exact: true })).toHaveCount(0);
-  const comparisonRow = page.getByText("Dividend Discount Model", { exact: true }).first().locator("..").locator("..");
+  const comparisonRow = page.getByText("Dividend Discount Model", { exact: true }).first().locator("..").locator("..").locator("..");
   await expect(comparisonRow.getByText("Available", { exact: true })).toBeVisible();
   await expect(comparisonRow.getByText(formattedMoney(payload.computed_fair_value), { exact: false })).toBeVisible();
 });
@@ -352,7 +352,7 @@ test("residual income renders a signed bridge when future wealth is negative", a
   await expect(page.getByText("$21.99 − $7.59 = $14.40", { exact: true })).toBeVisible();
   await expect(page.getByText(/ROE \(4\.4%\) is below Cost of Equity \(12\.5%\)/)).toBeVisible();
   await expect(page.getByText("Composition unavailable", { exact: true })).toHaveCount(0);
-  const comparisonRow = page.getByText("Residual Income", { exact: true }).first().locator("..").locator("..");
+  const comparisonRow = page.getByText("Residual Income", { exact: true }).first().locator("..").locator("..").locator("..");
   await expect(comparisonRow.getByText("Available", { exact: true })).toBeVisible();
   await expect(comparisonRow.getByText("$14.40", { exact: true })).toBeVisible();
 });
@@ -415,7 +415,13 @@ test("overview compares independent engines and exposes accessible help", async 
   for (const method of ["Asset-Based", "Discounted Cash Flow", "Dividend Discount Model", "Relative Valuation", "Residual Income"]) {
     await expect(page.getByText(method, { exact: true }).first()).toBeVisible();
   }
+  for (const roleLabel of ["Liquidation Floor", "Cash Flow Intrinsic Value", "Cash Yield Value", "Peer Market Pricing", "Accounting Value Creation"]) {
+    await expect(page.getByText(roleLabel, { exact: true }).first()).toBeVisible();
+  }
+  await expect(page.getByTestId("valuation-spectrum-overview")).toBeVisible();
   await expect(page.getByText("no consensus value is inferred", { exact: false })).toBeVisible();
+  await page.getByText("How the 5 valuation methods work together & how to interpret them").click();
+  await expect(page.getByText("No single formula captures every company.", { exact: false })).toBeVisible();
 
   const help = page
     .getByRole("heading", { name: /^Dividend Discount Model \(DDM\)/ })

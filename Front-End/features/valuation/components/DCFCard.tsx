@@ -2,6 +2,7 @@ import { Info, LineChart as LineChartIcon } from "lucide-react"
 import { Area, AreaChart, ResponsiveContainer, YAxis } from "recharts"
 import { GlassCard, CardHeading } from "@/components/ui/glass-card"
 import { fmt } from "@/lib/valuation"
+import { describeDcfMethodology } from "../lib/valuation-interpretation"
 
 export type ValuationMethodology =
   | "Capitalized R&D DCF"
@@ -419,9 +420,11 @@ export function DCFCard({ data }: { data: DCFData }) {
           </div>
         </div>
 
-        <div className="mt-5 grid gap-4 border-t border-[#242429] pt-4">
+        <div className="mt-5 grid gap-3 border-t border-[#242429] pt-4">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-[#8E8E99]">Terminal Value</span>
+            <span className="text-[#8E8E99]" title="Estimated value of all cash flows beyond the explicit projection years">
+              Terminal Value (beyond explicit forecast)
+            </span>
             <span className="font-mono tabular-nums text-[#FFFFFF]">
               {typeof underlying_assumptions.terminal_value === "number"
                 ? underlying_assumptions.terminal_value >= 1e9
@@ -432,6 +435,10 @@ export function DCFCard({ data }: { data: DCFData }) {
                 : "N/A"}
             </span>
           </div>
+          <p className="rounded-sm border border-[#242429] bg-[#0B0B0C] px-3.5 py-2.5 text-xs leading-5 text-[#8E8E99]">
+            <strong className="font-semibold text-[#B8B8C2]">How to read this: </strong>
+            {describeDcfMethodology(data.valuation_methodology)}
+          </p>
         </div>
       </div>
     </GlassCard>
