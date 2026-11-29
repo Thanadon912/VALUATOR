@@ -648,7 +648,11 @@ function MonteCarloRange({ method, reduceMotion, progress }: { method: MethodDat
         <MonteCarloValue label="P50 · Base" value={method.median} emphasized />
         <MonteCarloValue label="P90 · Bull" value={method.high} align="right" />
       </motion.div>
-      <div className="relative mt-3.5 h-6" aria-label={`Monte Carlo range from ${formatMoney(method.low)} to ${formatMoney(method.high)}, median ${formatMoney(method.median)}`}>
+      <div
+        className="relative mt-3.5 h-6"
+        role="img"
+        aria-label={`Monte Carlo range from ${formatMoney(method.low)} to ${formatMoney(method.high)}, median ${formatMoney(method.median)}`}
+      >
         <div className="absolute inset-x-0 top-1/2 h-px bg-white/16" />
         <motion.div
           className="absolute inset-x-0 top-1/2 h-2 origin-center -translate-y-1/2 bg-[#C6F432]/28"
