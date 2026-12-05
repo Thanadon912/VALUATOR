@@ -1,10 +1,13 @@
 import { BookOpen, Scale } from "lucide-react"
 import { fmt } from "@/lib/valuation"
+import { useLocale } from "@/lib/i18n/locale-provider"
+import type { MessageKey } from "@/lib/i18n/messages"
 import {
   buildSpreadSynthesis,
   buildValuationSpectrum,
   describeMarginOfSafety,
   ENGINE_ROLES,
+  engineRole,
   type ValuationEngineId,
 } from "../lib/valuation-interpretation"
 
@@ -25,30 +28,30 @@ export type ValuationComparisonItem = {
  * Preserves distinction between calculated values, inapplicable models (e.g., DDM for non-payers),
  * and missing/invalid input guards.
  */
-function statusMeta(item: ValuationComparisonItem) {
-  if (item.hasError) return { label: "Error", classes: "border-red-500/30 bg-red-500/10 text-red-300" }
-  if (item.isLoading && !item.status) return { label: "Loading", classes: "border-[#323238] bg-[#0B0B0C] text-[#B8B8C2]" }
+function statusMeta(item: ValuationComparisonItem, t: (key: MessageKey) => string) {
+  if (item.hasError) return { label: t("error"), classes: "border-red-500/30 bg-red-500/10 text-red-300" }
+  if (item.isLoading && !item.status) return { label: t("loading"), classes: "border-[#323238] bg-[#0B0B0C] text-[#B8B8C2]" }
   if (
     item.hasMaterialSensitivity &&
     (item.status === "CALCULATED" || item.status === "APPLICABLE")
   ) {
     return {
-      label: "Available · High sensitivity",
+      label: t("highSensitivity"),
       classes: "border-amber-500/30 bg-amber-500/10 text-amber-200",
     }
   }
   switch (item.status) {
     case "CALCULATED":
     case "APPLICABLE":
-      return { label: "Available", classes: "border-[#C6F432]/30 bg-[#C6F432]/10 text-[#C6F432]" }
+      return { label: t("available"), classes: "border-[#C6F432]/30 bg-[#C6F432]/10 text-[#C6F432]" }
     case "INAPPLICABLE":
-      return { label: "Not applicable", classes: "border-[#323238] bg-[#0B0B0C] text-[#B8B8C2]" }
+      return { label: t("notApplicable"), classes: "border-[#323238] bg-[#0B0B0C] text-[#B8B8C2]" }
     case "MISSING_INPUT":
-      return { label: "Missing inputs", classes: "border-amber-500/30 bg-amber-500/10 text-amber-300" }
+      return { label: t("missingInputs"), classes: "border-amber-500/30 bg-amber-500/10 text-amber-300" }
     case "INVALID_INPUT":
-      return { label: "Invalid inputs", classes: "border-red-500/30 bg-red-500/10 text-red-300" }
+      return { label: t("invalidInputs"), classes: "border-red-500/30 bg-red-500/10 text-red-300" }
     default:
-      return { label: item.isLoading ? "Loading" : "Unavailable", classes: "border-[#323238] bg-[#0B0B0C] text-[#B8B8C2]" }
+      return { label: item.isLoading ? t("loading") : t("unavailable"), classes: "border-[#323238] bg-[#0B0B0C] text-[#B8B8C2]" }
   }
 }
 
@@ -56,9 +59,9 @@ function finite(value: number | null | undefined): value is number {
   return typeof value === "number" && Number.isFinite(value)
 }
 
-function resolveRole(id: string) {
+function resolveRole(id: string, locale: "en" | "th") {
   const key = (id in ENGINE_ROLES ? id : "dcf") as ValuationEngineId
-  return ENGINE_ROLES[key]
+  return engineRole(key, locale)
 }
 
 export function ValuationComparison({
@@ -68,9 +71,10 @@ export function ValuationComparison({
   items: ValuationComparisonItem[]
   marketPrice: number | null
 }) {
+  const { locale, t } = useLocale()
   // Compute pure domain interpretations for the active ticker's 5-engine outputs.
-  const spectrum = buildValuationSpectrum(items, marketPrice)
-  const synthesis = buildSpreadSynthesis(items, marketPrice)
+  const spectrum = buildValuationSpectrum(items, marketPrice, locale)
+  const synthesis = buildSpreadSynthesis(items, marketPrice, locale)
 
   return (
     <section aria-labelledby="valuation-comparison-title" className="rounded-md border border-[#242429] bg-[#121214]">
@@ -80,14 +84,14 @@ export function ValuationComparison({
             <Scale className="h-4 w-4" aria-hidden="true" />
           </span>
           <div>
-            <h2 id="valuation-comparison-title" className="text-sm font-semibold text-[#FFFFFF]">Compare valuation methods</h2>
-            <p className="mt-0.5 text-xs leading-5 text-[#8E8E99]">Each result stands on its own. No consensus value is inferred.</p>
+            <h2 id="valuation-comparison-title" className="text-sm font-semibold text-[#FFFFFF]">{t("compareMethods")}</h2>
+            <p className="mt-0.5 text-xs leading-5 text-[#8E8E99]">{t("compareIntro")}</p>
           </div>
         </div>
         <div className="text-left sm:text-right">
-          <p className="text-[11px] uppercase tracking-[0.12em] text-[#8E8E99]">Market reference</p>
+          <p className="text-[11px] uppercase tracking-[0.12em] text-[#8E8E99]">{t("marketReference")}</p>
           <p className="mt-1 font-mono text-sm font-semibold tabular-nums text-[#FFFFFF]">
-            {finite(marketPrice) ? `$${fmt.money(marketPrice)}` : "Unavailable"}
+            {finite(marketPrice) ? `$${fmt.money(marketPrice)}` : t("unavailable")}
           </p>
         </div>
       </div>
@@ -119,7 +123,7 @@ export function ValuationComparison({
                 style={{ left: `calc(16px + (100% - 32px) * ${spectrum.marketPricePct / 100})` }}
                 title={`Market reference: $${fmt.money(spectrum.marketPrice)}`}
               >
-                <span className="-translate-x-1/2 rounded-xs bg-amber-400 px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-[#0B0B0C]">
+                <span className="-translate-x-1/2 rounded-xs bg-amber-400 px-1.5 py-0.5 font-mono text-xs font-bold leading-none text-[#0B0B0C]">
                   LIVE
                 </span>
                 <span className="w-0.5 flex-1 -translate-x-1/2 bg-amber-400" />
@@ -135,7 +139,7 @@ export function ValuationComparison({
               >
                 <span
                   data-testid={`spectrum-marker-label-${pt.id}`}
-                  className={`pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded-xs border border-[#C6F432]/35 bg-[#121214]/95 px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-[#C6F432] ${
+                  className={`pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded-xs border border-[#C6F432]/35 bg-[#121214]/95 px-1.5 py-0.5 font-mono text-xs font-bold leading-none text-[#C6F432] ${
                     pt.labelLane === "top" ? "bottom-4" : "top-4"
                   }`}
                 >
@@ -149,27 +153,27 @@ export function ValuationComparison({
             <div className="flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-full bg-[#C6F432]" />
-                Engine fair values ({spectrum.points.map((pt) => `${pt.abbreviation} $${fmt.money(pt.fairValue)}`).join(" · ")})
+                {t("engineValues")} ({spectrum.points.map((pt) => `${pt.abbreviation} $${fmt.money(pt.fairValue)}`).join(" · ")})
               </span>
               {spectrum.marketPrice !== null ? (
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-xs bg-amber-400" />
-                  Live market price (${fmt.money(spectrum.marketPrice)})
+                  {t("livePrice")} (${fmt.money(spectrum.marketPrice)})
                 </span>
               ) : null}
             </div>
-            <span>Hover markers for full engine details</span>
+            <span>{t("hoverDetails")}</span>
           </div>
         </div>
       ) : null}
 
       <div className="hidden grid-cols-[minmax(0,1.65fr)_minmax(7rem,0.7fr)_minmax(7rem,0.7fr)_minmax(9rem,0.85fr)] gap-3 border-b border-[#242429] px-5 py-2 text-[11px] font-medium uppercase tracking-[0.08em] text-[#8E8E99] md:grid">
-        <span>Method &amp; economic lens</span><span>Status</span><span>Fair value</span><span>Margin vs market</span>
+        <span>{t("methodLens")}</span><span>{t("status")}</span><span>{t("fairValue")}</span><span>{t("marginVsMarket")}</span>
       </div>
       <div className="divide-y divide-[#242429]">
         {items.map((item) => {
-          const state = statusMeta(item)
-          const role = resolveRole(item.id)
+          const state = statusMeta(item, t)
+          const role = resolveRole(item.id, locale)
           // APPLICABLE is accepted for compatibility with API responses from
           // older deployments; current endpoints normalize success to CALCULATED.
           const calculated = item.status === "CALCULATED" || item.status === "APPLICABLE"
@@ -184,7 +188,7 @@ export function ValuationComparison({
                 </div>
                 <p className="mt-1 truncate text-xs text-[#8E8E99]">
                   {item.hasMaterialSensitivity
-                    ? `${item.methodology || "Independent valuation engine"} · Full-consensus result`
+                    ? `${item.methodology || t("independentEngine")} · ${t("fullConsensus")}`
                     : item.methodology || role.questionAnswered}
                 </p>
               </div>
@@ -193,19 +197,19 @@ export function ValuationComparison({
               </div>
               <div className="grid grid-cols-2 gap-3 md:contents">
                 <div>
-                  <p className="text-[11px] uppercase tracking-[0.08em] text-[#8E8E99] md:hidden">Fair value</p>
+                  <p className="text-[11px] uppercase tracking-[0.08em] text-[#8E8E99] md:hidden">{t("fairValue")}</p>
                   <p className="mt-1 font-mono text-sm font-semibold tabular-nums text-[#FFFFFF] md:mt-0">
                     {calculated && finite(item.fairValue) ? `$${fmt.money(item.fairValue)}` : "—"}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] uppercase tracking-[0.08em] text-[#8E8E99] md:hidden">Margin vs market</p>
+                  <p className="text-[11px] uppercase tracking-[0.08em] text-[#8E8E99] md:hidden">{t("marginVsMarket")}</p>
                   <p className={`mt-1 font-mono text-sm font-semibold tabular-nums md:mt-0 ${finite(item.marginOfSafety) && item.marginOfSafety < 0 ? "text-amber-300" : "text-[#FFFFFF]"}`}>
                     {calculated && finite(item.marginOfSafety) ? `${item.marginOfSafety > 0 ? "+" : ""}${fmt.pct(item.marginOfSafety)}` : "—"}
                   </p>
                   {calculated && finite(item.marginOfSafety) ? (
                     <p className="mt-0.5 text-[11px] text-[#8E8E99]">
-                      {describeMarginOfSafety(item.marginOfSafety)}
+                      {describeMarginOfSafety(item.marginOfSafety, locale)}
                     </p>
                   ) : null}
                 </div>
@@ -220,25 +224,28 @@ export function ValuationComparison({
       <details className="border-t border-[#242429] bg-[#0B0B0C]/40">
         <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-5 py-3 text-xs font-semibold text-[#B8B8C2] transition-colors hover:text-[#FFFFFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#C6F432]">
           <BookOpen className="h-3.5 w-3.5 text-[#C6F432]" aria-hidden="true" />
-          How the 5 valuation methods work together &amp; how to interpret them
+          {t("guideTitle")}
         </summary>
         <div className="border-t border-[#242429] px-5 py-4">
           <p className="text-xs leading-5 text-[#B8B8C2]">
-            No single formula captures every company. VALUATOR runs five independent models side by side. They range from a strict balance-sheet liquidation floor to future cash-flow growth and peer multiples, showing you what it takes to justify today&apos;s stock price.
+            {t("guideIntro")}
           </p>
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            {(Object.values(ENGINE_ROLES)).map((role) => (
+            {(Object.values(ENGINE_ROLES)).map((baseRole) => {
+              const role = engineRole(baseRole.id, locale)
+              return (
               <div key={role.id} className="rounded-sm border border-[#242429] bg-[#0B0B0C] p-3">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#C6F432]">{role.roleLabel}</p>
                 <p className="mt-1 text-xs font-medium text-[#FFFFFF]">{role.questionAnswered}</p>
                 <p className="mt-1.5 text-[11px] leading-4 text-[#8E8E99]">{role.plainSummary}</p>
               </div>
-            ))}
+              )
+            })}
           </div>
         </div>
       </details>
 
-      <p className="border-t border-[#242429] px-5 py-3 text-[11px] text-[#8E8E99]">Values marked available are derived outputs, not provider forecasts.</p>
+      <p className="border-t border-[#242429] px-5 py-3 text-[11px] text-[#8E8E99]">{t("derivedNote")}</p>
     </section>
   )
 }

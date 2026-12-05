@@ -3,6 +3,7 @@
 import { Layers } from "lucide-react"
 import { GlassCard, CardHeading } from "@/components/ui/glass-card"
 import { fmt } from "@/lib/valuation"
+import { useLocale } from "@/lib/i18n/locale-provider"
 
 type EvidenceSegment = {
   name?: string;
@@ -28,6 +29,7 @@ export type SotpBreakdown = {
 // evidence only rather than fabricating a "Core Business = 100% EV" segment
 // value.
 export function SotpEvidenceNote({ data }: { data?: SotpBreakdown | null }) {
+  const { t } = useLocale()
   if (!data || (data.status !== "EVIDENCE_ONLY" && data.status !== "UNAVAILABLE")) return null;
 
   const segments = data.segments ?? [];
@@ -35,8 +37,8 @@ export function SotpEvidenceNote({ data }: { data?: SotpBreakdown | null }) {
   return (
     <GlassCard>
       <CardHeading
-        title="Segment Valuation"
-        subtitle="Sum-of-the-parts is not calculated for this company"
+        title={t("segmentTitle")}
+        subtitle={t("segmentUnavailable")}
         icon={<Layers className="h-4 w-4" />}
         tooltipText="Reported segment revenue alone is not sufficient for a segment valuation. Segment margins, reinvestment, and a segment-specific discount rate are also required."
         badge={

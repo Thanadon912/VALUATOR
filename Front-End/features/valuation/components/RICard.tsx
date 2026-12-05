@@ -4,6 +4,7 @@ import { Layers } from "lucide-react"
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts"
 import { GlassCard, CardHeading } from "@/components/ui/glass-card"
 import { fmt } from "@/lib/valuation"
+import { useLocale } from "@/lib/i18n/locale-provider"
 
 /** Matches the actual FastAPI /api/v1/valuation/residual-income response. */
 export interface RIData {
@@ -30,6 +31,7 @@ export interface RIData {
 }
 
 export function RICard({ data }: { data: RIData }) {
+  const { t } = useLocale()
   const total = data.computed_fair_value;
   const roe = data.underlying_assumptions.roe;
   const bookComponent = data.underlying_assumptions.book_value_per_share;
@@ -66,8 +68,8 @@ export function RICard({ data }: { data: RIData }) {
   return (
     <GlassCard>
       <CardHeading
-        title="Residual Income Model (RI)"
-        subtitle="Intrinsic value composition"
+        title={t("riTitle")}
+        subtitle={t("riSubtitle")}
         icon={<Layers className="h-4 w-4" />}
         tooltipText="Calculates value based on the company's ability to generate returns (ROE) in excess of its cost of equity."
         badge={
@@ -141,14 +143,14 @@ export function RICard({ data }: { data: RIData }) {
           </div>
         </div>
         <p className="mt-4 rounded-sm border border-[#242429] bg-[#0B0B0C] px-3.5 py-2.5 text-xs leading-5 text-[#8E8E99]">
-          <strong className="font-semibold text-[#B8B8C2]">How to read this: </strong>
-          Starts with current Book Value (${fmt.money(bookComponent!)}) and adds PV of Future Wealth (${fmt.money(pvFutureWealth!)}). That extra value comes from Return on Equity ({fmt.pct(roe * 100)}) beating the shareholder Cost of Equity{typeof costOfEquity === "number" && Number.isFinite(costOfEquity) ? ` (${fmt.pct(costOfEquity * 100)})` : ""}.
+          <strong className="font-semibold text-[#B8B8C2]">{t("howToRead")}</strong>
+          {t("riExplain")}
         </p>
       </div> : signedComponentsAvailable ? (
         <div className="p-5" data-testid="ri-signed-value-bridge">
           <div className="overflow-hidden rounded-md border border-[#242429] bg-[#0B0B0C]">
             <div className="border-b border-[#242429] px-4 py-3">
-              <p className="text-sm font-semibold text-[#FFFFFF]">Signed value bridge</p>
+              <p className="text-sm font-semibold text-[#FFFFFF]">{t("signedBridge")}</p>
               <p className="mt-1 text-xs leading-5 text-[#B8B8C2]">
                 A negative future-wealth contribution reduces book value. It does not make the completed valuation unavailable.
               </p>
@@ -184,7 +186,7 @@ export function RICard({ data }: { data: RIData }) {
         </div>
       ) : <div className="p-5">
         <div className="rounded-md border border-[#242429] bg-[#0B0B0C] px-4 py-5">
-          <p className="text-sm font-semibold text-[#FFFFFF]">Composition unavailable</p>
+          <p className="text-sm font-semibold text-[#FFFFFF]">{t("compositionUnavailable")}</p>
           <p className="mt-1 text-xs leading-5 text-[#8E8E99]">
             The response did not include finite book-value and future-wealth components. No composition was inferred.
           </p>

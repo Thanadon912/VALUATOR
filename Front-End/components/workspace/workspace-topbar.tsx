@@ -8,6 +8,8 @@ import { SaveStockButton } from "@/features/saved-stocks/save-stock-button";
 import { useSavedStocks } from "@/features/saved-stocks/saved-stocks-provider";
 import { sectionFromPathname } from "@/features/saved-stocks/validation";
 import { useTickerSearch } from "@/features/ticker-search/use-ticker-search";
+import { useLocale } from "@/lib/i18n/locale-provider";
+import { LanguageSwitcher } from "@/components/language-switcher";
 
 const navigation = [
   ["Summary", "summary"],
@@ -19,6 +21,7 @@ export function WorkspaceTopbar({ ticker }: { ticker: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const { mode } = useSavedStocks();
+  const { t } = useLocale();
   const {
     query: value,
     setQuery: setValue,
@@ -44,7 +47,7 @@ export function WorkspaceTopbar({ ticker }: { ticker: string }) {
         </Link>
 
         <nav className="workspace-view-nav" aria-label="Stock workspace views">
-          {navigation.map(([label, route]) => {
+          {navigation.map(([, route]) => {
             const active = pathname.endsWith(`/${route}`);
             return (
               <Link
@@ -54,7 +57,7 @@ export function WorkspaceTopbar({ ticker }: { ticker: string }) {
                 aria-current={active ? "page" : undefined}
                 prefetch
               >
-                {label}
+                {route === "summary" ? t("summary") : route === "news" ? t("news") : t("valuation")}
               </Link>
             );
           })}
@@ -63,7 +66,7 @@ export function WorkspaceTopbar({ ticker }: { ticker: string }) {
         <form className="workspace-search-form" onSubmit={submit}>
           <div className={`workspace-search ${loading ? "workspace-search--loading" : ""}`}>
             <label className="sr-only" htmlFor="workspace-ticker">
-              Search ticker or company
+              {t("search")}
             </label>
             {loading ? (
               <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
@@ -80,7 +83,7 @@ export function WorkspaceTopbar({ ticker }: { ticker: string }) {
               autoComplete="off"
               spellCheck={false}
               disabled={loading}
-              placeholder={`Search ticker or company… (${ticker})`}
+              placeholder={`${t("search")} (${ticker})`}
               maxLength={64}
               className="uppercase placeholder:normal-case"
             />
@@ -89,6 +92,7 @@ export function WorkspaceTopbar({ ticker }: { ticker: string }) {
         </form>
 
         <div className="workspace-topbar__actions">
+          <LanguageSwitcher />
           <SaveStockButton
             ticker={ticker}
             section={sectionFromPathname(pathname)?.section ?? "summary"}
@@ -98,11 +102,11 @@ export function WorkspaceTopbar({ ticker }: { ticker: string }) {
               ? `/login?next=${encodeURIComponent(pathname)}`
               : `/account?returnTo=${encodeURIComponent(pathname)}`}
             className="workspace-account-action"
-            aria-label={mode === "guest" ? "Sign in" : "Account"}
-            title={mode === "guest" ? "Sign in" : "Account"}
+            aria-label={mode === "guest" ? t("signIn") : t("account")}
+            title={mode === "guest" ? t("signIn") : t("account")}
           >
             <UserRound className="size-4" aria-hidden="true" />
-            <span className="workspace-account-action__label">{mode === "guest" ? "Sign in" : "Account"}</span>
+            <span className="workspace-account-action__label">{mode === "guest" ? t("signIn") : t("account")}</span>
           </Link>
         </div>
       </div>

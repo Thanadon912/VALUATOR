@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion"
 import { CircleDot, Cpu, FlaskConical, Landmark, Waves } from "lucide-react"
 import { GlassCard, CardHeading } from "@/components/ui/glass-card"
 import { fmt } from "@/lib/valuation"
+import { useLocale } from "@/lib/i18n/locale-provider"
 import type { DCFData } from "./DCFCard"
 import { methodologyBadgeClasses } from "./DCFCard"
 
@@ -134,14 +135,15 @@ function buildMetrics(data?: DCFData): TelemetryMetric[] {
 }
 
 export function EngineTelemetry({ data }: { data?: DCFData }) {
+  const { t } = useLocale()
   const methodology = data?.valuation_methodology ?? "Adaptive Valuation Engine"
   const metrics = buildMetrics(data)
 
   return (
     <GlassCard>
       <CardHeading
-        title="Engine Telemetry"
-        subtitle="Live metadata emitted by the adaptive routing engine"
+        title={t("telemetryTitle")}
+        subtitle={t("telemetrySubtitle")}
         icon={<Cpu className="h-4 w-4" />}
         tooltipText="Displays the specific valuation model selected by the adaptive routing engine based on the company's business structure."
         badge={

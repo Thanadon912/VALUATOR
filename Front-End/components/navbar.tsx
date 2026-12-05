@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server"
 import { LogoutButton } from "./logout-button"
 import { hasSupabaseConfig } from "@/lib/supabase/config"
 import { ArrowLeft, UserRound } from "lucide-react"
+import { getRequestTranslator } from "@/lib/i18n/server"
+import { LanguageSwitcher } from "@/components/language-switcher"
 
 const links = [
   { label: "Instrument", href: "/#instrument", mobileHref: "/#instrument" },
@@ -22,6 +24,7 @@ export async function Navbar({
   // Keep the navigation request-rendered so runtime auth environment and
   // session cookies are respected by standalone/Docker deployments.
   await cookies();
+  const { t } = await getRequestTranslator();
   let user: User | null = null;
   if (hasSupabaseConfig()) {
     try {
@@ -60,26 +63,27 @@ export async function Navbar({
         ) : null}
 
         <nav aria-label={context === "account" ? "Account" : "Account actions"} className="ml-auto flex items-center gap-2 sm:gap-3 md:ml-6">
+          {context === "account" ? <LanguageSwitcher /> : null}
           {context === "account" ? (
             <>
               <Link
                 href={returnTo ?? "/#find-fair-value"}
-                aria-label={returnTo ? `Back to ${workspaceLabel(returnTo)}` : "New analysis"}
+                aria-label={returnTo ? `${t("backTo")} ${workspaceLabel(returnTo)}` : t("newAnalysis")}
                 className="inline-flex min-h-11 items-center rounded-[10px] bg-[#C6F432] px-[14px] text-[13px] font-semibold text-[#0B0B0C] transition-colors duration-150 hover:bg-[#D4F759] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0B0C]"
               >
                 {returnTo ? <ArrowLeft className="mr-1.5 h-4 w-4" aria-hidden="true" /> : null}
-                <span className="sm:hidden">{returnTo ? "Back" : "New"}</span>
-                <span className="hidden sm:inline">{returnTo ? `Back to ${workspaceLabel(returnTo)}` : "New analysis"}</span>
+                <span className="sm:hidden">{returnTo ? t("back") : t("newAnalysis")}</span>
+                <span className="hidden sm:inline">{returnTo ? `${t("backTo")} ${workspaceLabel(returnTo)}` : t("newAnalysis")}</span>
               </Link>
               <Link
                 href="/account"
                 aria-current="page"
                 className="workspace-account-action"
-                aria-label="Account"
-                title="Account"
+                aria-label={t("account")}
+                title={t("account")}
               >
                 <UserRound className="size-4" aria-hidden="true" />
-                <span className="workspace-account-action__label">Account</span>
+                <span className="workspace-account-action__label">{t("account")}</span>
               </Link>
             </>
           ) : !user ? (

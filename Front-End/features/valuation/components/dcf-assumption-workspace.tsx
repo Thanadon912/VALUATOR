@@ -6,6 +6,7 @@ import type { DcfAssumptionValues } from "@/features/valuation-assumptions/types
 import { validateDcfAssumptionValues } from "@/features/valuation-assumptions/validation"
 import type { DCFData } from "./DCFCard"
 import { isRegulatoryFcfe } from "./DCFCard"
+import { useLocale } from "@/lib/i18n/locale-provider"
 
 export type { DcfAssumptionValues } from "@/features/valuation-assumptions/types"
 
@@ -88,6 +89,7 @@ export function DcfAssumptionWorkspace({
   onRetryModel: () => void
   onRetryPersistence: () => void
 }) {
+  const { locale, t } = useLocale()
   const [isOpen, setIsOpen] = useState(false)
   const source = applied ?? base
   const sourceKey = source
@@ -111,12 +113,12 @@ export function DcfAssumptionWorkspace({
   const stateLabel = isResetting
       ? "Resetting saved assumptions"
       : isUpdating
-        ? "Updating model"
+        ? t("updatingModel")
         : dirty
-          ? "Draft not applied"
+          ? t("draft")
           : requestError
             ? "Last complete result retained"
-            : persistenceLabel ?? (modified ? "User modified" : "Model defaults")
+            : persistenceLabel ?? (modified ? t("userModified") : t("modelDefaults"))
 
   const fields: Array<{
     key: FieldKey
@@ -125,14 +127,14 @@ export function DcfAssumptionWorkspace({
     max?: number
     rangeHelp: string
   }> = [
-    { key: "growthRate", label: "Stage 1 growth", min: 0, rangeHelp: "Required · ≥ 0%" },
-    { key: "perpetualGrowthRate", label: "Perpetual growth", min: 1, max: 4, rangeHelp: "Required · 1–4%" },
+    { key: "growthRate", label: t("stageGrowth"), min: 0, rangeHelp: `${t("required")} · ≥ 0%` },
+    { key: "perpetualGrowthRate", label: t("perpetualGrowth"), min: 1, max: 4, rangeHelp: `${t("required")} · 1–4%` },
     {
       key: "discountRate",
-      label: isRegulatoryFcfe(methodologyData) ? "Discount rate (Ke)" : "Discount rate (WACC)",
+      label: isRegulatoryFcfe(methodologyData) ? t("discountKe") : t("discountWacc"),
       min: 5,
       max: 15,
-      rangeHelp: "Required · 5–15% · must exceed perpetual growth",
+      rangeHelp: locale === "th" ? "จำเป็น · 5–15% · ต้องสูงกว่าการเติบโตระยะยาว" : "Required · 5–15% · must exceed long-term growth",
     },
   ]
 
@@ -152,14 +154,14 @@ export function DcfAssumptionWorkspace({
       parsed &&
       parsed.discountRate <= parsed.perpetualGrowthRate
     ) {
-      return "Discount rate must be greater than perpetual growth."
+      return locale === "th" ? "อัตราคิดลดต้องสูงกว่าการเติบโตระยะยาว" : "Discount rate must exceed long-term growth."
     }
     return null
   }
 
   const summary = parsed && valid
     ? `${parsed.growthRate.toFixed(1)}% stage growth · ${parsed.perpetualGrowthRate.toFixed(1)}% perpetual · ${parsed.discountRate.toFixed(1)}% discount rate`
-    : "Review the required assumptions before applying"
+    : locale === "th" ? "ตรวจสอบสมมติฐานที่จำเป็นก่อนใช้" : "Review the required assumptions before applying"
 
   return (
     <section
@@ -177,14 +179,14 @@ export function DcfAssumptionWorkspace({
         >
           <SlidersHorizontal className="h-4 w-4 text-[#C6F432]" aria-hidden="true" />
           <div className="min-w-0">
-            <span className="block text-sm font-semibold text-[#FFFFFF]">DCF assumptions</span>
+            <span className="block text-sm font-semibold text-[#FFFFFF]">{t("assumptions")}</span>
             <p className="mt-0.5 truncate text-xs text-[#8E8E99]">{summary}</p>
           </div>
           <ChevronDown className={`ml-auto h-4 w-4 shrink-0 text-[#8E8E99] transition-transform ${isOpen ? "rotate-180" : ""}`} aria-hidden="true" />
         </button>
         <div className="flex items-center gap-2">
           <span className={`rounded-full border px-2 py-1 text-[11px] font-medium ${dirty || modified ? "border-amber-500/30 bg-amber-500/10 text-amber-300" : "border-[#242429] bg-[#0B0B0C] text-[#B8B8C2]"}`}>
-            {dirty || modified ? "User assumption" : "Model input"}
+            {dirty || modified ? t("userAssumption") : t("modelInput")}
           </span>
           <span role="status" className="text-xs text-[#B8B8C2]">{stateLabel}</span>
         </div>
@@ -203,7 +205,7 @@ export function DcfAssumptionWorkspace({
                 {field.label}
                 {changed ? (
                   <span className="font-mono text-[11px] text-amber-300">
-                    Base {base[field.key].toFixed(1)}%
+                    {t("baseline")} {base[field.key].toFixed(1)}%
                   </span>
                 ) : null}
               </span>
@@ -246,7 +248,7 @@ export function DcfAssumptionWorkspace({
             disabled={(!dirty && !retryingModel) || !valid || isUpdating || isResetting}
             className="h-11 rounded-sm bg-[#C6F432] px-4 text-sm font-semibold text-[#0B0B0C] transition-colors hover:bg-[#D4F759] disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {isUpdating ? "Applying…" : retryingModel ? "Retry model" : "Apply to workspace"}
+            {isUpdating ? t("applying") : retryingModel ? t("retryModel") : t("apply")}
           </button>
           <button
             type="button"
@@ -258,22 +260,21 @@ export function DcfAssumptionWorkspace({
             className="inline-flex h-11 items-center gap-2 rounded-sm border border-[#323238] px-3 text-sm font-medium text-[#FFFFFF] hover:bg-[#18181B] disabled:cursor-not-allowed disabled:opacity-40"
           >
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
-            {isResetting ? "Resetting…" : "Reset all"}
+            {isResetting ? t("resetting") : t("resetAll")}
           </button>
         </div>
       </div> : null}
 
       {isOpen && requestError && !isUpdating ? (
         <div role="status" className="border-t border-[#242429] px-4 py-3 text-xs leading-5 text-[#B8B8C2]">
-          <span className="font-semibold text-[#FFFFFF]">Model update unavailable. </span>
-          The last complete result remains visible. {requestError.message}
+          <span className="font-semibold text-[#FFFFFF]">{t("modelUpdateFailed")} </span>{requestError.message}
         </div>
       ) : null}
       {isOpen && persistenceError ? (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border-t border-[#242429] px-4 py-3 text-xs leading-5 text-[#FFB4A9]">
-          <span><strong className="text-[#FFD0C8]">Assumptions weren’t synced. </strong>{persistenceError}</span>
+          <span><strong className="text-[#FFD0C8]">{t("syncFailed")} </strong>{persistenceError}</span>
           <button type="button" onClick={onRetryPersistence} className="min-h-11 rounded-sm border border-[#6B3A3E] px-3 font-semibold text-[#FFD0C8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432]">
-            Retry sync
+            {t("retrySync")}
           </button>
         </div>
       ) : null}

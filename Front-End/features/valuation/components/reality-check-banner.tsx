@@ -2,6 +2,7 @@
 
 import { Gauge } from "lucide-react"
 import { fmt } from "@/lib/valuation"
+import { useLocale } from "@/lib/i18n/locale-provider"
 import { describeExpectationGap } from "../lib/valuation-interpretation"
 
 type ValuationSegment = {
@@ -62,6 +63,7 @@ function resolveRealityExpectations(data: ValuationPayload) {
 }
 
 export function RealityCheckBanner({ data }: { data: ValuationPayload }) {
+  const { locale, t } = useLocale()
   const marketPrice = data?.market_price ?? data?.current_price ?? null;
   const resolved = resolveRealityExpectations(data)
   const horizonYears = data?.years ?? 10;
@@ -72,12 +74,14 @@ export function RealityCheckBanner({ data }: { data: ValuationPayload }) {
   const growthBenchmark = describeExpectationGap(
     requiredCagr,
     data?.underlying_assumptions?.stage_1_growth_rate,
-    "revenue growth",
+    locale === "th" ? "การเติบโตของรายได้" : "revenue growth",
+    locale,
   )
   const marginBenchmark = describeExpectationGap(
     margin,
     data?.underlying_assumptions?.ebit_margin,
-    "operating margin",
+    locale === "th" ? "อัตรากำไรดำเนินงาน" : "operating margin",
+    locale,
   )
 
   return (
@@ -90,9 +94,9 @@ export function RealityCheckBanner({ data }: { data: ValuationPayload }) {
           </span>
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-amber-400">
-              Market-implied expectations
+              {t("marketImplied")}
             </p>
-            <p className="mt-0.5 text-sm font-semibold text-[#FFFFFF]">Implied Market Expectations</p>
+            <p className="mt-0.5 text-sm font-semibold text-[#FFFFFF]">{t("marketImplied")}</p>
           </div>
         </div>
 
@@ -100,28 +104,28 @@ export function RealityCheckBanner({ data }: { data: ValuationPayload }) {
 
         <div className="min-w-0 flex-1">
           <p className="text-sm leading-relaxed text-[#FFFFFF]">
-            To justify the current live price of{" "}
+            {locale === "th" ? "หากจะให้ราคาตลาดปัจจุบันที่ " : "To justify the current live price of "}
             <span className="font-mono font-semibold tabular-nums text-[#FFFFFF]">
               ${fmt.money(marketPrice)}
             </span>
-            , this company must achieve a{" "}
+            {locale === "th" ? " สมเหตุสมผลตามโมเดล บริษัทต้องมีการเติบโตของรายได้ " : ", this company must achieve a "}
             <span className="font-mono font-semibold tabular-nums text-amber-300">
-              {fmt.pct(requiredCagr, 1)} Revenue CAGR
+              {fmt.pct(requiredCagr, 1)} {locale === "th" ? "ต่อปี" : "Revenue CAGR"}
             </span>{" "}
-            {margin !== null ? <>and sustain operating margins for {subject} at{" "}
+            {margin !== null ? <>{locale === "th" ? ` และรักษาอัตรากำไรดำเนินงานของ ${subject} ที่ ` : ` and sustain operating margins for ${subject} at `}
               <span className="font-mono font-semibold tabular-nums text-amber-300">
                 {fmt.pct(margin, 1)}
               </span>{" "}</> : null}
-            for the next {horizonYears} years.
+            {locale === "th" ? ` ในอีก ${horizonYears} ปีข้างหน้า` : ` for the next ${horizonYears} years.`}
           </p>
           {growthBenchmark || marginBenchmark ? (
             <p className="mt-1.5 text-xs leading-5 text-[#B8B8C2]">
-              <strong className="font-semibold text-amber-200/90">Baseline comparison: </strong>
+              <strong className="font-semibold text-amber-200/90">{t("baselineComparison")} </strong>
               {[growthBenchmark?.summaryText, marginBenchmark?.summaryText].filter(Boolean).join(" · ")}.
             </p>
           ) : null}
           <p className="mt-2 text-sm font-medium text-amber-200/90">
-            Check whether the reported financials support these numbers. They are model requirements, not a forecast.
+            {t("realityCheck")}
           </p>
         </div>
       </div>
