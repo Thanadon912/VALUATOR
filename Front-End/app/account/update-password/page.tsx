@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { hasSupabaseConfig } from '@/lib/supabase/config'
 import { UpdatePasswordForm } from './UpdatePasswordForm'
 import { safeNextPath } from '@/lib/auth/redirect'
+import { getRequestTranslator } from '@/lib/i18n/server'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,6 +15,7 @@ export default async function UpdatePasswordPage({
   searchParams: Promise<{ next?: string }>;
 }) {
   const next = safeNextPath((await searchParams).next)
+  const { t } = await getRequestTranslator()
   if (!hasSupabaseConfig()) redirect('/login?authError=confirmation_failed')
 
   const supabase = await createClient()
@@ -22,8 +24,8 @@ export default async function UpdatePasswordPage({
 
   return (
     <AuthPageShell
-      title="Choose a new password"
-      description="Your reset session is ready."
+      title={t("authUpdateTitle")}
+      description={t("authUpdateIntro")}
       contextAction="update-password"
       nextPath={next}
     >

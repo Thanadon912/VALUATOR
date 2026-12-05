@@ -5,6 +5,7 @@ import { motion } from "framer-motion"
 import { RotateCcw, Target } from "lucide-react"
 import { GlassCard, CardHeading } from "@/components/ui/glass-card"
 import { describeExpectationGap } from "../../lib/valuation-interpretation"
+import { useLocale } from "@/lib/i18n/locale-provider"
 
 type ValuationSegment = {
   name: string;
@@ -185,6 +186,7 @@ function targetMatches(responseTarget: number | null | undefined, requestedTarge
 }
 
 export function ReverseDcfSolver({ data }: { data: ValuationPayload }) {
+  const { locale, t } = useLocale()
   const marketPrice = data?.market_price ?? data?.current_price ?? null;
   const ticker = data.ticker ?? ""
   const assumptionContextKey = [
@@ -330,14 +332,14 @@ export function ReverseDcfSolver({ data }: { data: ValuationPayload }) {
     return (
       <GlassCard>
         <CardHeading
-          title="Market Expectations Solver (Reverse DCF)"
-          subtitle="Goal-seek the growth & margin baked into any target price"
+          title={t("reverseTitle")}
+          subtitle={t("reverseSubtitle")}
           icon={<Target className="h-4 w-4" />}
           tooltipText="Reverse-engineers the DCF formula from the live price to determine the implied growth and margin expectations priced in by the market."
         />
         <div className="p-5">
           <div className="rounded-md border border-[#242429] bg-[#0B0B0C] px-5 py-4">
-            <p className="text-sm font-semibold text-[#FFFFFF]">Market-implied expectations are unavailable</p>
+            <p className="text-sm font-semibold text-[#FFFFFF]">{t("impliedUnavailable")}</p>
             <p className="mt-1 text-sm leading-relaxed text-[#B8B8C2]">
               {solverWarning ?? "Implied market expectations are unavailable for the current sourced inputs and solver bounds."}
             </p>
@@ -391,8 +393,8 @@ export function ReverseDcfSolver({ data }: { data: ValuationPayload }) {
   return (
     <GlassCard aria-busy={isSolving}>
       <CardHeading
-        title="Market Expectations Solver (Reverse DCF)"
-        subtitle="Goal-seek the growth & margin baked into any target price"
+        title={t("reverseTitle")}
+        subtitle={t("reverseSubtitle")}
         icon={<Target className="h-4 w-4" />}
         tooltipText="Reverse-engineers the DCF formula from the live price to determine the implied growth and margin expectations priced in by the market."
       />
@@ -484,9 +486,9 @@ export function ReverseDcfSolver({ data }: { data: ValuationPayload }) {
                   className="mc-range relative z-10 m-0 block h-11 w-full cursor-pointer appearance-none bg-transparent"
                 />
               </div>
-              <div className="mt-1 flex justify-between font-mono text-[10px] tabular-nums text-[#8E8E99]">
-                <span>High Margin</span>
-                <span>High Growth</span>
+              <div className="mt-1 flex justify-between font-mono text-xs tabular-nums text-[#8E8E99]">
+                <span>{t("highMargin")}</span>
+                <span>{t("highGrowth")}</span>
               </div>
             </div>
           ) : null}
@@ -506,7 +508,8 @@ export function ReverseDcfSolver({ data }: { data: ValuationPayload }) {
               describeExpectationGap(
                 impliedCagr,
                 activeData.underlying_assumptions?.stage_1_growth_rate,
-                "revenue growth",
+                locale === "th" ? "การเติบโตของรายได้" : "revenue growth",
+                locale,
               )?.summaryText
             }
           />
@@ -518,13 +521,14 @@ export function ReverseDcfSolver({ data }: { data: ValuationPayload }) {
               describeExpectationGap(
                 impliedMargin,
                 activeData.underlying_assumptions?.ebit_margin,
-                "operating margin",
+                locale === "th" ? "อัตรากำไรดำเนินงาน" : "operating margin",
+                locale,
               )?.summaryText
             }
           />
           {terminalGrowth != null && terminalMargin != null ? (
             <p className="rounded-md border border-[#242429] bg-[#0B0B0C] px-4 py-3 text-xs leading-5 text-[#B8B8C2]">
-              The solved trajectory fades to {(terminalGrowth * 100).toFixed(1)}% terminal growth and {(terminalMargin * 100).toFixed(1)}% terminal EBIT margin{horizonYears ? ` after ${horizonYears} years` : ""}. Stage-1 requirements are not terminal assumptions.
+              {t("terminalPath")} ({(terminalGrowth * 100).toFixed(1)}% / {(terminalMargin * 100).toFixed(1)}%{horizonYears ? ` · ${horizonYears} ${locale === "th" ? "ปี" : "years"}` : ""})
             </p>
           ) : null}
         </div>
@@ -532,8 +536,8 @@ export function ReverseDcfSolver({ data }: { data: ValuationPayload }) {
 
       <div className="border-t border-[#242429] px-5 py-4">
         <p className="rounded-sm border border-[#242429] bg-[#0B0B0C] px-3.5 py-2.5 text-xs leading-5 text-[#8E8E99]">
-          <strong className="font-semibold text-[#B8B8C2]">How Reverse DCF works: </strong>
-          Instead of guessing future growth to find a fair value, Reverse DCF starts with the target stock price (<span className="font-mono text-[#FFFFFF]">${displayPrice.toFixed(2)}</span>) and works backward. It shows the revenue growth and operating margin the company needs to justify that price. Move the slider to trade off higher margins against faster revenue growth.
+          <strong className="font-semibold text-[#B8B8C2]">{t("reverseExplainTitle")} </strong>
+          {t("reverseExplain")} <span className="font-mono text-[#FFFFFF]">${displayPrice.toFixed(2)}</span>
         </p>
       </div>
 

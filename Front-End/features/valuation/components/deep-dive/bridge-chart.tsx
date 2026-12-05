@@ -1,6 +1,7 @@
 "use client"
 
 import { Bar, BarChart, Cell, LabelList, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recharts"
+import { useLocale } from "@/lib/i18n/locale-provider"
 import { GitBranch } from "lucide-react"
 import { GlassCard, CardHeading } from "@/components/ui/glass-card"
 import type { DCFData } from "../DCFCard"
@@ -107,6 +108,7 @@ const colorFor = (type: string) =>
         : "rgb(245 158 11)"
 
 export function BridgeChart({ data: dcfData }: { data?: DCFData }) {
+  const { t } = useLocale()
   const evBridge = dcfData ? buildEnterpriseValueBridge(dcfData) : null
   const fcfeBridge = !evBridge && dcfData ? buildFcfeCompositionBridge(dcfData) : null
   const data = evBridge ?? fcfeBridge ?? []
@@ -119,7 +121,7 @@ export function BridgeChart({ data: dcfData }: { data?: DCFData }) {
   return (
     <GlassCard>
       <CardHeading
-        title="Financial Bridge"
+        title={t("bridgeTitle")}
         subtitle={subtitle}
         icon={<GitBranch className="h-4 w-4" />}
       />
@@ -169,7 +171,7 @@ export function BridgeChart({ data: dcfData }: { data?: DCFData }) {
         </ResponsiveContainer>
         ) : (
           <div className="flex h-full items-center px-3 text-sm text-[#8E8E99]">
-            Financial bridge requires a calculated enterprise value or equity composition.
+            {t("bridgeMissing")}
           </div>
         )}
       </div>

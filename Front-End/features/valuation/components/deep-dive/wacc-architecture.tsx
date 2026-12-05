@@ -1,6 +1,7 @@
 "use client"
 
 import { Layers, Plus } from "lucide-react"
+import { useLocale } from "@/lib/i18n/locale-provider"
 import { GlassCard, CardHeading } from "@/components/ui/glass-card"
 import { fmt } from "@/lib/valuation"
 import type { DCFData } from "../DCFCard"
@@ -48,6 +49,7 @@ function ComponentBlock({
 }
 
 export function WaccArchitecture({ data }: { data?: DCFData }) {
+  const { t } = useLocale()
   const components = data?.underlying_assumptions?.wacc_components
   const fallbackWacc = data?.underlying_assumptions?.wacc
   const costOfEquity = data?.underlying_assumptions?.discount_rate ?? data?.underlying_assumptions?.cost_of_equity
@@ -57,7 +59,7 @@ export function WaccArchitecture({ data }: { data?: DCFData }) {
   return (
     <GlassCard>
       <CardHeading
-        title={equityOnly ? "Discount Rate Architecture" : "WACC Architecture"}
+        title={equityOnly ? t("discountTitle") : t("waccTitle")}
         subtitle={
           equityOnly
             ? "Regulatory FCFE - discounted at Cost of Equity"
@@ -88,13 +90,13 @@ export function WaccArchitecture({ data }: { data?: DCFData }) {
             </span>
           </div>
           <p className="max-w-md text-xs leading-relaxed text-[#8E8E99]">
-            WACC is not used for financial institutions. The regulatory FCFE engine discounts equity cash flow directly at Ke.
+            {t("waccBank")}
           </p>
         </div>
       ) : (
       <div className="grid items-center gap-4 p-5 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(148px,0.55fr)]" data-testid="wacc-equation">
           <ComponentBlock
-            title="Equity"
+            title={t("equity")}
             weight={percent(components?.weight_equity, 1)}
             cost={percent(components?.cost_of_equity, 1)}
             tint="text-[#FFFFFF]"
@@ -106,7 +108,7 @@ export function WaccArchitecture({ data }: { data?: DCFData }) {
           </span>
 
           <ComponentBlock
-            title="Debt"
+            title={t("debt")}
             weight={percent(components?.weight_debt, 1)}
             cost={percent(components?.cost_of_debt_after_tax ?? components?.cost_of_debt, 1)}
             tint="text-amber-400"

@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Landmark } from "lucide-react"
 import { GlassCard, CardHeading } from "@/components/ui/glass-card"
 import { describeMarginOfSafety } from "../lib/valuation-interpretation"
+import { useLocale } from "@/lib/i18n/locale-provider"
 
 /** Matches the actual FastAPI /api/v1/valuation/asset-based response. */
 export interface AssetBasedData {
@@ -31,6 +32,7 @@ export interface AssetBasedData {
 }
 
 export function AssetBasedCard({ data }: { data: AssetBasedData }) {
+  const { locale, t } = useLocale()
   // Toggle between Standard Book Value (Assets - Liabilities) and
   // Tangible Net-Net (strips Goodwill & Intangibles that cannot be liquidated easily).
   const [tangible, setTangible] = useState(false)
@@ -53,10 +55,10 @@ export function AssetBasedCard({ data }: { data: AssetBasedData }) {
   return (
     <GlassCard>
       <CardHeading
-        title="Asset-Based Valuation"
-        subtitle="Net asset value from the balance sheet"
+        title={t("assetTitle")}
+        subtitle={t("assetSubtitle")}
         icon={<Landmark className="h-4 w-4" />}
-        tooltipText="Estimates the floor value of the company based on its balance sheet (Assets minus Liabilities), representing the tangible book value."
+        tooltipText={t("assetTooltip")}
         badge={
           <div className="flex rounded-lg border border-[#242429] bg-[#121214] p-0.5">
             <button
@@ -67,7 +69,7 @@ export function AssetBasedCard({ data }: { data: AssetBasedData }) {
                 !tangible ? "bg-[#18181B] text-[#FFFFFF] shadow" : "text-[#8E8E99] hover:text-[#FFFFFF]"
               }`}
             >
-              Book Value
+              {t("bookValue")}
             </button>
             <button
               type="button"
@@ -77,21 +79,21 @@ export function AssetBasedCard({ data }: { data: AssetBasedData }) {
                 tangible ? "bg-[#18181B] text-[#FFFFFF] shadow" : "text-[#8E8E99] hover:text-[#FFFFFF]"
               }`}
             >
-              Tangible Net-Net
+              {t("tangibleNet")}
             </button>
           </div>
         }
       />
       <div className="p-5">
         <div className="grid grid-cols-1 gap-px overflow-hidden rounded-md border border-[#242429] bg-[#242429] sm:grid-cols-3">
-          <BalanceMetric label="Total Assets" value={bn(ua.total_assets)} />
-          <BalanceMetric label="Total Liabilities" value={bn(ua.total_liabilities)} />
+          <BalanceMetric label={t("assets")} value={bn(ua.total_assets)} />
+          <BalanceMetric label={t("liabilities")} value={bn(ua.total_liabilities)} />
           <BalanceMetric label={tangible ? "Tangible NAV" : "Standard NAV"} value={bn(equity)} accent />
         </div>
 
         <div className="mt-5 grid grid-cols-2 gap-3">
           <div className="rounded-md border border-[#242429] bg-[#121214] p-3">
-            <p className="text-xs text-[#8E8E99]">NAV / Share</p>
+            <p className="text-xs text-[#8E8E99]">{t("navShare")}</p>
             <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[#FFFFFF]">
               {money(nav)}
             </p>
@@ -102,7 +104,7 @@ export function AssetBasedCard({ data }: { data: AssetBasedData }) {
             </p>
           </div>
           <div className="flex flex-col justify-between rounded-md border border-[#242429] bg-[#121214] p-3">
-            <p className="text-xs text-[#8E8E99]">Margin of Safety</p>
+            <p className="text-xs text-[#8E8E99]">{t("safety")}</p>
             {typeof margin === "number" && Number.isFinite(margin) ? <span
               className={`mt-1 inline-flex w-fit items-center rounded-md px-2 py-1 font-mono text-sm font-semibold tabular-nums ${
                 margin >= 0
@@ -112,16 +114,14 @@ export function AssetBasedCard({ data }: { data: AssetBasedData }) {
             >
               {margin >= 0 ? "+" : ""}
               {margin.toFixed(1)}%
-            </span> : <span className="mt-1 font-mono text-sm text-[#8E8E99]">Unavailable</span>}
-            <p className="mt-1 text-[11px] text-[#8E8E99]">{describeMarginOfSafety(margin)}</p>
+            </span> : <span className="mt-1 font-mono text-sm text-[#8E8E99]">{t("unavailable")}</span>}
+            <p className="mt-1 text-[11px] text-[#8E8E99]">{describeMarginOfSafety(margin, locale)}</p>
           </div>
         </div>
 
         <p className="mt-4 rounded-sm border border-[#242429] bg-[#0B0B0C] px-3.5 py-2.5 text-xs leading-5 text-[#8E8E99]">
-          <strong className="font-semibold text-[#B8B8C2]">How to read this: </strong>
-          {tangible
-            ? "Tangible Net-Net strips out goodwill and intangible assets to show strict physical liquidation value."
-            : "Book Value measures accounting net worth today with zero future growth. Asset-light or high-margin companies typically trade well above their balance-sheet NAV."}
+          <strong className="font-semibold text-[#B8B8C2]">{t("howToRead")}</strong>
+          {tangible ? t("assetTangibleExplain") : t("assetStandardExplain")}
         </p>
       </div>
     </GlassCard>

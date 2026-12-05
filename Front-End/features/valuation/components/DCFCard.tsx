@@ -3,6 +3,7 @@ import { Area, AreaChart, ResponsiveContainer, YAxis } from "recharts"
 import { GlassCard, CardHeading } from "@/components/ui/glass-card"
 import { fmt } from "@/lib/valuation"
 import { describeDcfMethodology } from "../lib/valuation-interpretation"
+import { useLocale } from "@/lib/i18n/locale-provider"
 
 export type ValuationMethodology =
   | "Capitalized R&D DCF"
@@ -275,6 +276,7 @@ export function getProjectionCashFlows(data?: DCFData) {
 }
 
 export function DCFCard({ data }: { data: DCFData }) {
+  const { locale, t } = useLocale()
   const { current_price, underlying_assumptions } = data;
   const projections = getProjectionCashFlows(data);
   // The top-level field is the public API's active-engine result. Nested
@@ -295,9 +297,9 @@ export function DCFCard({ data }: { data: DCFData }) {
   return (
     <GlassCard>
       <CardHeading
-        title="Discounted Cash Flow (DCF)"
-        subtitle="Intrinsic value from projected free cash flow"
-        tooltipText="Calculates intrinsic value from projected future free cash flows discounted to the present using the active model assumptions."
+        title={t("dcfTitle")}
+        subtitle={t("dcfSubtitle")}
+        tooltipText={t("dcfTooltip")}
         icon={<LineChartIcon className="h-4 w-4" />}
         badge={
           <span
@@ -310,10 +312,10 @@ export function DCFCard({ data }: { data: DCFData }) {
             }`}
           >
             {activeUpside === null
-              ? "Margin unavailable"
+              ? t("dcfMarginUnavailable")
               : isConsensusSensitive
-              ? `${activeUpside > 0 ? "+" : ""}${activeUpside.toFixed(1)}% full-consensus margin`
-              : `${under ? "+" : ""}${activeUpside.toFixed(1)}% ${under ? "Undervalued" : "Overvalued"}`}
+              ? `${activeUpside > 0 ? "+" : ""}${activeUpside.toFixed(1)}% · ${t("consensusSensitive")}`
+              : `${under ? "+" : ""}${activeUpside.toFixed(1)}% · ${under ? t("undervalued") : t("overvalued")}`}
           </span>
         }
       />
@@ -333,7 +335,7 @@ export function DCFCard({ data }: { data: DCFData }) {
                   id="dcf-consensus-sensitivity-title"
                   className="text-sm font-semibold text-[#FFFFFF]"
                 >
-                  Consensus-sensitive result
+                  {t("consensusSensitive")}
                 </h3>
                 <p className="mt-1 text-xs leading-5 text-[#B8B8C2]">
                   The primary result uses every valid provider consensus year. The comparison below is a diagnostic, not a replacement valuation.
@@ -342,13 +344,13 @@ export function DCFCard({ data }: { data: DCFData }) {
             </div>
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="rounded-md border border-[#242429] bg-[#121214] px-3 py-3">
-                <p className="text-[11px] uppercase tracking-[0.1em] text-[#8E8E99]">Full consensus</p>
+                <p className="text-[11px] uppercase tracking-[0.1em] text-[#8E8E99]">{t("fullConsensusLabel")}</p>
                 <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-[#FFFFFF]">
                   {typeof horizonSensitivity.full_fair_value === "number"
                     ? `$${fmt.money(horizonSensitivity.full_fair_value)}`
                     : "N/A"}
                 </p>
-                <p className="mt-1 text-[11px] text-[#8E8E99]">Primary model result</p>
+                <p className="mt-1 text-[11px] text-[#8E8E99]">{t("primaryResult")}</p>
               </div>
               <div className="rounded-md border border-[#242429] bg-[#121214] px-3 py-3">
                 <p className="text-[11px] uppercase tracking-[0.1em] text-[#8E8E99]">
@@ -359,7 +361,7 @@ export function DCFCard({ data }: { data: DCFData }) {
                     ? `$${fmt.money(horizonSensitivity.truncated_fair_value)}`
                     : "N/A"}
                 </p>
-                <p className="mt-1 text-[11px] text-[#8E8E99]">Diagnostic only</p>
+                <p className="mt-1 text-[11px] text-[#8E8E99]">{t("diagnosticOnly")}</p>
               </div>
             </div>
             <p className="mt-3 text-xs leading-5 text-[#B8B8C2]">
@@ -436,8 +438,8 @@ export function DCFCard({ data }: { data: DCFData }) {
             </span>
           </div>
           <p className="rounded-sm border border-[#242429] bg-[#0B0B0C] px-3.5 py-2.5 text-xs leading-5 text-[#8E8E99]">
-            <strong className="font-semibold text-[#B8B8C2]">How to read this: </strong>
-            {describeDcfMethodology(data.valuation_methodology)}
+            <strong className="font-semibold text-[#B8B8C2]">{t("howToRead")}</strong>
+            {describeDcfMethodology(data.valuation_methodology, locale)}
           </p>
         </div>
       </div>

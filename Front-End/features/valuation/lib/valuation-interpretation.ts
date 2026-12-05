@@ -10,6 +10,7 @@
  */
 
 import { fmt } from "@/lib/valuation"
+import { translate, type Locale, type MessageKey } from "@/lib/i18n/messages"
 
 export type ValuationEngineId = "asset" | "dcf" | "ddm" | "relative" | "ri"
 
@@ -74,6 +75,19 @@ export const ENGINE_ROLES: Record<ValuationEngineId, EngineRoleDescriptor> = {
   },
 }
 
+const roleKeys: Record<ValuationEngineId, [MessageKey, MessageKey, MessageKey, MessageKey]> = {
+  asset: ["assetRole", "assetQuestion", "assetSummary", "assetBest"],
+  dcf: ["dcfRole", "dcfQuestion", "dcfSummary", "dcfBest"],
+  ddm: ["ddmRole", "ddmQuestion", "ddmSummary", "ddmBest"],
+  relative: ["relativeRole", "relativeQuestion", "relativeSummary", "relativeBest"],
+  ri: ["riRole", "riQuestion", "riSummary", "riBest"],
+}
+
+export function engineRole(id: ValuationEngineId, locale: Locale): EngineRoleDescriptor {
+  const [role, question, summary, best] = roleKeys[id]
+  return { ...ENGINE_ROLES[id], roleLabel: translate(locale, role), questionAnswered: translate(locale, question), plainSummary: translate(locale, summary), bestUsedFor: translate(locale, best) }
+}
+
 export interface SpectrumPoint {
   id: ValuationEngineId
   abbreviation: string
@@ -105,6 +119,7 @@ export function buildValuationSpectrum(
     fairValue?: number | null
   }>,
   marketPrice: number | null,
+  locale: Locale = "en",
 ): SpectrumLayout | null {
   const validItems = items.filter((item) => {
     const calculated = item.status === "CALCULATED" || item.status === "APPLICABLE"
@@ -141,7 +156,7 @@ export function buildValuationSpectrum(
   const rawPoints = validItems
     .map((item) => {
       const engineId = (item.id in ENGINE_ROLES ? item.id : "dcf") as ValuationEngineId
-      const role = ENGINE_ROLES[engineId]
+      const role = engineRole(engineId, locale)
       return {
         id: engineId,
         abbreviation: role.abbreviation,
@@ -186,6 +201,7 @@ export function buildSpreadSynthesis(
     fairValue?: number | null
   }>,
   marketPrice: number | null,
+  locale: Locale = "en",
 ): {
   headline: string
   explanation: string
@@ -216,6 +232,21 @@ export function buildSpreadSynthesis(
 
   // Explain the spread between balance sheet floor (Asset-Based) and cash-flow/peer models.
   const parts: string[] = []
+
+  if (locale === "th") {
+    if (assetVal !== null && dcfVal !== null) {
+      parts.push(`NAV ($${fmt.money(assetVal)}) ดูมูลค่าจากงบดุลวันนี้ ส่วน DCF ($${fmt.money(dcfVal)}) รวมกระแสเงินสดที่คาดว่าจะเกิดในอนาคต จึงอาจได้ผลต่างกัน`)
+    }
+    if (relativeVal !== null && typeof marketPrice === "number" && Number.isFinite(marketPrice) && marketPrice > 0) {
+      const difference = ((relativeVal - marketPrice) / marketPrice) * 100
+      parts.push(`วิธีเทียบเคียงให้มูลค่า $${fmt.money(relativeVal)} ต่อหุ้น ต่างจากราคาตลาด $${fmt.money(marketPrice)} อยู่ ${difference >= 0 ? "+" : ""}${difference.toFixed(1)}%`)
+    }
+    if (ddmItem?.status === "INAPPLICABLE") parts.push("DDM ใช้ไม่ได้เมื่อข้อมูลเงินปันผลไม่เข้าเงื่อนไขของโมเดล")
+    return {
+      headline: `ผลจากโมเดลที่คำนวณได้อยู่ระหว่าง $${fmt.money(lowest)}–$${fmt.money(highest)} ต่อหุ้น`,
+      explanation: parts.join(" ") || "แต่ละวิธีมองคนละด้านของกิจการ: งบดุล กระแสเงินสด เงินปันผล กำไรส่วนเกิน หรือราคาเทียบกับบริษัทใกล้เคียง",
+    }
+  }
 
   if (assetVal !== null && dcfVal !== null && dcfVal > assetVal * 1.5) {
     parts.push(
@@ -252,34 +283,34 @@ export function buildSpreadSynthesis(
  * Translates a Margin of Safety percentage into an explicit, plain-English interpretation
  * so non-professional investors understand whether positive/negative means discount or premium.
  */
-export function describeMarginOfSafety(marginPct: number | null | undefined): string {
+export function describeMarginOfSafety(marginPct: number | null | undefined, locale: Locale = "en"): string {
   if (typeof marginPct !== "number" || !Number.isFinite(marginPct)) {
-    return "Margin comparison unavailable"
+    return translate(locale, "marginUnavailable")
   }
   if (Math.abs(marginPct) < 0.05) {
-    return "Trading near model fair value"
+    return translate(locale, "marginNear")
   }
   return marginPct > 0
-    ? `Market trades below this model's fair value`
-    : `Market trades at a premium to this model's fair value`
+    ? translate(locale, "marginBelow")
+    : translate(locale, "marginAbove")
 }
 
 /**
  * Returns a plain-English explanation of which adaptive DCF engine was selected
  * by the backend SIC/sector router and why.
  */
-export function describeDcfMethodology(methodology?: string): string {
+export function describeDcfMethodology(methodology?: string, locale: Locale = "en"): string {
   switch (methodology) {
     case "Capitalized R&D DCF":
-      return "Built for R&D-heavy businesses. It treats research and development as a multi-year investment rather than an immediate expense."
+      return translate(locale, "dcfCapitalized")
     case "Regulatory FCFE":
-      return "Built for financial institutions. It values equity cash flow after regulatory Tier 1 capital needs, discounted at Cost of Equity (Ke)."
+      return translate(locale, "dcfRegulatory")
     case "Normalized Median DCF":
-      return "Built for cyclical businesses. It uses the 10-year median operating margin so peak or trough years do not distort the valuation."
+      return translate(locale, "dcfNormalized")
     case "Standard Driver-Based DCF":
-      return "Projects multi-year revenue growth, operating margins, taxes, and capital reinvestment, discounted back at WACC."
+      return translate(locale, "dcfStandard")
     default:
-      return "Discounts projected future cash flows to today's value using reported financials and market cost of capital."
+      return translate(locale, "dcfFallback")
   }
 }
 
@@ -290,6 +321,7 @@ export function describeDcfMethodology(methodology?: string): string {
 export function describeMonteCarloLivePercentile(
   livePrice: number | null | undefined,
   livePricePercentile: number | null | undefined,
+  locale: Locale = "en",
 ): string | null {
   if (
     typeof livePrice !== "number" ||
@@ -302,6 +334,7 @@ export function describeMonteCarloLivePercentile(
   }
   const clamped = Math.max(0, Math.min(100, livePricePercentile))
   const shareAbove = Math.max(0, Math.min(100, 100 - clamped))
+  if (locale === "th") return `จากการจำลอง 10,000 ครั้ง มี ${shareAbove.toFixed(1)}% ที่ให้มูลค่าเหมาะสมตั้งแต่ $${fmt.money(livePrice)} ขึ้นไป ซึ่งเท่ากับราคาตลาดวันนี้หรือสูงกว่า`
   return `In plain English: ${shareAbove.toFixed(1)}% of our 10,000 simulated runs support a fair value at or above today's $${fmt.money(livePrice)} price.`
 }
 
@@ -314,6 +347,7 @@ export function describeExpectationGap(
   requiredPercent: number | null | undefined,
   baselineDecimal: number | null | undefined,
   metricLabel: string,
+  locale: Locale = "en",
 ): {
   baselinePercent: number
   deltaPercentagePoints: number
@@ -332,6 +366,12 @@ export function describeExpectationGap(
   const absDelta = Math.abs(deltaPercentagePoints)
 
   let summaryText: string
+  if (locale === "th") {
+    summaryText = absDelta < 0.2
+      ? `ใกล้เคียงสมมติฐานตั้งต้น (${baselinePercent.toFixed(1)}% ${metricLabel})`
+      : `สมมติฐานตั้งต้น ${baselinePercent.toFixed(1)}% · ราคาตลาดต้องการ${metricLabel}${deltaPercentagePoints > 0 ? "สูงกว่า" : "ต่ำกว่า"} ${absDelta.toFixed(1)} จุดเปอร์เซ็นต์`
+    return { baselinePercent, deltaPercentagePoints, summaryText }
+  }
   if (absDelta < 0.2) {
     summaryText = `Aligned with model baseline (${baselinePercent.toFixed(1)}% ${metricLabel})`
   } else if (deltaPercentagePoints > 0) {

@@ -1,6 +1,7 @@
 import { Table2 } from "lucide-react"
 import { GlassCard, CardHeading } from "@/components/ui/glass-card"
 import { fmt } from "@/lib/valuation"
+import { useLocale } from "@/lib/i18n/locale-provider"
 
 export interface RelativePeer {
   symbol?: string;
@@ -56,6 +57,7 @@ export function RelativeCard({
   isUpdating?: boolean;
   onPeerSelectionChange?: (symbols: string[]) => void;
 }) {
+  const { t } = useLocale()
   const { underlying_assumptions } = data;
   const rawPeers = underlying_assumptions.available_peers?.length
     ? underlying_assumptions.available_peers
@@ -98,10 +100,10 @@ export function RelativeCard({
   return (
     <GlassCard aria-busy={isUpdating}>
       <CardHeading
-        title="Relative Valuation"
-        subtitle="Peer multiples matrix"
+        title={t("relativeTitle")}
+        subtitle={t("relativeSubtitle")}
         icon={<Table2 className="h-4 w-4" />}
-        tooltipText="Estimates fair value by comparing the company's financial multiples (e.g., P/E, P/B) against its industry peers."
+        tooltipText={t("relativeTooltip")}
         badge={
           <span role="status" className="rounded-md border border-[#242429] bg-[#121214] px-2 py-1 font-mono text-xs tabular-nums text-[#FFFFFF]">
             {isUpdating
@@ -114,7 +116,7 @@ export function RelativeCard({
       />
       <div className="p-2 sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-2 px-2 pb-3 text-xs text-[#8E8E99]">
-          <p>Select sourced peers to request a new backend valuation.</p>
+          <p>{t("selectPeers")}</p>
           <p className="font-mono tabular-nums">
             {activeSymbols.size} of {dynamicPeers.length} peers included
           </p>
@@ -123,10 +125,10 @@ export function RelativeCard({
           <thead>
             <tr className="text-xs text-[#8E8E99]">
               <th className="w-8 px-2 py-2"></th>
-              <th className="px-3 py-2 text-left font-medium">Peer Ticker</th>
-              <th className="px-2 py-2 text-right font-medium" title="Price-to-Earnings: Share price divided by earnings per share">P/E</th>
-              <th className="px-2 py-2 text-right font-medium" title="Price-to-Book: Share price divided by accounting book equity per share">P/B</th>
-              <th className="px-2 py-2 text-right font-medium" title="Enterprise Value to EBITDA: Total firm value (including debt) divided by operating cash profit">EV/EBITDA</th>
+              <th className="px-3 py-2 text-left font-medium">{t("peerTicker")}</th>
+              <th className="px-2 py-2 text-right font-medium" title={t("peTooltip")}>P/E</th>
+              <th className="px-2 py-2 text-right font-medium" title={t("pbTooltip")}>P/B</th>
+              <th className="px-2 py-2 text-right font-medium" title={t("evTooltip")}>EV/EBITDA</th>
             </tr>
           </thead>
           <tbody>
@@ -166,7 +168,7 @@ export function RelativeCard({
               </tr>
             ))}
             <tr className="border-t-2 border-[#242429] bg-[#0B0B0C]">
-              <td className="px-3 py-3 text-xs font-bold text-[#FFFFFF]" colSpan={3}>Backend Blended Fair Value</td>
+              <td className="px-3 py-3 text-xs font-bold text-[#FFFFFF]" colSpan={3}>{t("backendValue")}</td>
               <td className={`px-2 py-3 text-right font-mono text-xs font-semibold ${fairValueColor}`}>
                 {marginOfSafety >= 0 ? "+" : ""}{marginOfSafety.toFixed(1)}%
               </td>
@@ -177,8 +179,8 @@ export function RelativeCard({
           </tbody>
         </table>
         <p className="mt-3 rounded-sm border border-[#242429] bg-[#0B0B0C] px-3.5 py-2.5 text-xs leading-5 text-[#8E8E99]">
-          <strong className="font-semibold text-[#B8B8C2]">Multiples glossary: </strong>
-          <span className="text-[#B8B8C2]">P/E</span> = price per $1 of net earnings · <span className="text-[#B8B8C2]">P/B</span> = price per $1 of book equity · <span className="text-[#B8B8C2]">EV/EBITDA</span> = total company value (equity + debt − cash) vs. operating cash profit.
+          <strong className="font-semibold text-[#B8B8C2]">{t("howToRead")}</strong>
+          {t("relativeExplain")}
         </p>
       </div>
     </GlassCard>

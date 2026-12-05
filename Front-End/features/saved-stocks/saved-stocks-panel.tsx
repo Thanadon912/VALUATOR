@@ -9,6 +9,8 @@ import type { SavedStock, SavedStockSnapshot } from "./types";
 import { useStockSnapshots } from "./use-stock-snapshots";
 import { savedStockHref } from "./validation";
 import { StatusNotice } from "@/components/ui/status-notice";
+import { useLocale } from "@/lib/i18n/locale-provider";
+import { translate, type MessageKey } from "@/lib/i18n/messages";
 
 const ACCOUNT_PAGE_SIZE = 10;
 const LANDING_ITEM_COUNT = 3;
@@ -20,6 +22,8 @@ type RemovalFeedback =
   | { kind: "restored"; ticker: string };
 
 export function SavedStocksPanel({ variant = "landing" }: { variant?: "landing" | "account" }) {
+  const { locale } = useLocale();
+  const copy = (key: MessageKey) => translate(variant === "landing" ? "en" : locale, key);
   const { items, mode, loading: storeLoading, error: storeError, remove, restore, retrySync } = useSavedStocks();
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
@@ -108,7 +112,7 @@ export function SavedStocksPanel({ variant = "landing" }: { variant?: "landing" 
         <div>
           {variant === "landing" ? <p className="text-xs font-semibold text-[#C6F432]">Recent work</p> : null}
           <h2 id={`saved-stocks-${variant}-title`} className={`${variant === "landing" ? "mt-1 " : ""}text-lg font-bold text-[#FFFFFF]`}>
-            Saved Stocks
+            {copy("savedStocks")}
           </h2>
         </div>
         <div className="flex items-center gap-3 text-xs text-[#8E8E99]">
@@ -116,8 +120,8 @@ export function SavedStocksPanel({ variant = "landing" }: { variant?: "landing" 
             <span>{variant === "landing"
               ? `${visible.length} of ${items.length} shown`
               : normalizedQuery
-                ? `${managedItems.length} of ${items.length} matched`
-                : `${items.length} saved`}</span>
+                ? `${managedItems.length} / ${items.length} ${copy("matchedCount")}`
+                : `${items.length} ${copy("savedCount")}`}</span>
           ) : null}
           {variant === "landing" && items.length > 0 ? (
             <Link href="/account" className="min-h-11 content-center font-semibold text-[#C6F432] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432]">
@@ -131,9 +135,9 @@ export function SavedStocksPanel({ variant = "landing" }: { variant?: "landing" 
         <StatusNotice
           className="mt-3"
           tone="error"
-          title="Saved stocks couldn’t sync"
+          title={copy("savedSyncFailed")}
           compact
-          actions={<button type="button" onClick={() => void retrySync()} className="min-h-11 font-semibold text-[#C6F432] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432]">Retry sync</button>}
+          actions={<button type="button" onClick={() => void retrySync()} className="min-h-11 font-semibold text-[#C6F432] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432]">{copy("retrySync")}</button>}
         >
           {storeError}
         </StatusNotice>
@@ -143,7 +147,7 @@ export function SavedStocksPanel({ variant = "landing" }: { variant?: "landing" 
       {variant === "account" && items.length > 0 ? (
         <div className="mt-4 flex flex-col gap-3 sm:flex-row">
           <label className="min-w-0 flex-1 text-xs font-medium text-[#B8B8C2]">
-            Search saved stocks
+            {copy("searchSaved")}
             <input
               type="search"
               value={query}
@@ -151,12 +155,12 @@ export function SavedStocksPanel({ variant = "landing" }: { variant?: "landing" 
                 setQuery(event.target.value);
                 setPage(1);
               }}
-              placeholder="Ticker or company"
+              placeholder={copy("tickerCompany")}
               className="mt-1 block min-h-11 w-full rounded-[10px] border border-[#242429] bg-[#0B0B0C] px-3 text-sm text-[#FFFFFF] placeholder:text-[#8E8E99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432]"
             />
           </label>
           <label className="text-xs font-medium text-[#B8B8C2] sm:w-48">
-            Sort saved stocks
+            {copy("sortSaved")}
             <select
               value={sort}
               onChange={(event) => {
@@ -165,16 +169,16 @@ export function SavedStocksPanel({ variant = "landing" }: { variant?: "landing" 
               }}
               className="mt-1 block min-h-11 w-full rounded-[10px] border border-[#242429] bg-[#0B0B0C] px-3 text-sm text-[#FFFFFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432]"
             >
-              <option value="recent">Recently opened</option>
+              <option value="recent">{copy("recentOpened")}</option>
               <option value="ticker">Ticker A–Z</option>
-              <option value="move">Daily move</option>
+              <option value="move">{copy("dailyMove")}</option>
             </select>
           </label>
         </div>
       ) : null}
 
       {storeLoading ? (
-        <div className="mt-4 grid gap-2" aria-busy="true" aria-label="Loading saved stocks">
+        <div className="mt-4 grid gap-2" aria-busy="true" aria-label={copy("loadingSaved")}>
           {Array.from({ length: variant === "landing" ? 2 : 4 }, (_, index) => (
             <div key={index} className="h-16 animate-pulse rounded-lg bg-white/5" />
           ))}
@@ -183,24 +187,24 @@ export function SavedStocksPanel({ variant = "landing" }: { variant?: "landing" 
         <div className="py-7 text-center">
           <Star className="mx-auto size-5 text-[#8E8E99]" aria-hidden="true" />
           <p className="mt-3 text-sm font-semibold text-[#FFFFFF]">
-            {mode === "authenticated" ? "No saved stocks in your account yet." : "No saved stocks on this device yet."}
+            {mode === "authenticated" ? copy("noSavedAccount") : copy("noSavedDevice")}
           </p>
           <p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-[#8E8E99]">
-            Open a company workspace and use the star control. Searching and valuation remain available without an account.
+            {copy("noSavedHelp")}
           </p>
           <Link href="/#find-fair-value" className="mt-3 inline-flex min-h-11 items-center rounded-[10px] border border-[#323238] px-4 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432]">
-            Find a company
+            {copy("findCompany")}
           </Link>
         </div>
       ) : variant === "account" && managedItems.length === 0 ? (
         <div className="py-7 text-center">
-          <p className="text-sm font-semibold text-[#FFFFFF]">No saved stocks match “{query.trim()}”.</p>
-          <p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-[#8E8E99]">Search by ticker or company name, or clear the search to see the complete list.</p>
+          <p className="text-sm font-semibold text-[#FFFFFF]">{copy("noSavedMatch")} “{query.trim()}”.</p>
+          <p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-[#8E8E99]">{copy("searchSavedHelp")}</p>
           <button type="button" onClick={() => {
             setQuery("");
             setPage(1);
           }} className="mt-3 min-h-11 rounded-[10px] border border-[#323238] px-4 text-sm font-semibold text-[#FFFFFF] hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432]">
-            Clear search
+            {copy("clearSearch")}
           </button>
         </div>
       ) : (
@@ -215,18 +219,19 @@ export function SavedStocksPanel({ variant = "landing" }: { variant?: "landing" 
               snapshot={market.snapshots.get(item.ticker)}
               marketLoading={market.loading}
               onRemove={() => void handleRemove(item)}
+              copy={copy}
             />
           ))}
         </div>
       )}
 
-      {market.error ? <p className="mt-3 text-xs text-[#FFB4A9]" role="status">Current market data unavailable. Saved routes are still available.</p> : null}
+      {market.error ? <p className="mt-3 text-xs text-[#FFB4A9]" role="status">{copy("marketDataUnavailable")}</p> : null}
 
       {removalFeedback ? (
         <StatusNotice
           className="mt-3"
           tone={removalFeedback.kind === "restore-error" ? "error" : "info"}
-          title={removalFeedback.kind === "undo" ? "Saved stock removed" : removalFeedback.kind === "restore-error" ? "Saved stock wasn’t restored" : "Saved stock restored"}
+          title={removalFeedback.kind === "undo" ? copy("stockRemoved") : removalFeedback.kind === "restore-error" ? copy("stockRestoreFailed") : copy("stockRestored")}
           compact
           actions={removalFeedback.kind === "undo" || removalFeedback.kind === "restore-error" ? (
             <button
@@ -234,7 +239,7 @@ export function SavedStocksPanel({ variant = "landing" }: { variant?: "landing" 
               onClick={() => void handleUndo()}
               className="min-h-11 font-semibold text-[#C6F432] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432]"
             >
-              {removalFeedback.kind === "undo" ? "Undo" : "Try restore"}
+              {removalFeedback.kind === "undo" ? copy("undo") : copy("tryRestore")}
             </button>
           ) : undefined}
         >
@@ -249,7 +254,7 @@ export function SavedStocksPanel({ variant = "landing" }: { variant?: "landing" 
       ) : null}
 
       <footer className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3 text-xs text-[#8E8E99]">
-        <span>{mode === "authenticated" ? "Synced to your account" : "Stored on this device"}</span>
+        <span>{mode === "authenticated" ? copy("syncedAccount") : copy("storedDevice")}</span>
         {mode === "guest" && variant === "landing" ? (
           <Link href="/login?next=%2Faccount" className="min-h-11 content-center font-semibold text-[#C6F432] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432]">
             Sign in to sync
@@ -265,7 +270,7 @@ export function SavedStocksPanel({ variant = "landing" }: { variant?: "landing" 
             onClick={() => setPage((current) => Math.max(1, current - 1))}
             className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-white/15 px-3 text-xs font-semibold text-[#FFFFFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432] disabled:opacity-40"
           >
-            <ChevronLeft className="size-4" aria-hidden="true" /> Previous
+            <ChevronLeft className="size-4" aria-hidden="true" /> {copy("previous")}
           </button>
           <span className="px-2 text-xs tabular-nums text-[#8E8E99]">{safePage} / {pageCount}</span>
           <button
@@ -274,7 +279,7 @@ export function SavedStocksPanel({ variant = "landing" }: { variant?: "landing" 
             onClick={() => setPage((current) => Math.min(pageCount, current + 1))}
             className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-white/15 px-3 text-xs font-semibold text-[#FFFFFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432] disabled:opacity-40"
           >
-            Next <ChevronRight className="size-4" aria-hidden="true" />
+            {copy("next")} <ChevronRight className="size-4" aria-hidden="true" />
           </button>
         </nav>
       ) : null}
@@ -287,11 +292,13 @@ function SavedStockRow({
   snapshot,
   marketLoading,
   onRemove,
+  copy,
 }: {
   item: SavedStock;
   snapshot: SavedStockSnapshot | undefined;
   marketLoading: boolean;
   onRemove: () => void;
+  copy: (key: MessageKey) => string;
 }) {
   const price = formatPrice(snapshot?.price ?? null, snapshot?.currency ?? null);
   const change = formatChange(snapshot?.change_percent ?? null);
@@ -308,15 +315,15 @@ function SavedStockRow({
           <div className="flex items-baseline gap-2">
             <strong className="font-mono text-sm text-[#FFFFFF] group-hover:text-[#C6F432]">{item.ticker}</strong>
             <span className="truncate text-xs text-[#B8B8C2]" title={snapshot?.company_name ?? undefined}>
-              {snapshot?.company_name ?? (marketLoading ? "Loading company…" : "Company name unavailable")}
+              {snapshot?.company_name ?? (marketLoading ? copy("loadingCompany") : copy("companyUnavailable"))}
             </span>
           </div>
           <p className="mt-1 truncate text-xs text-[#8E8E99]">
-            Last opened: {item.lastSection} · {formatTimestamp(item.lastVisitedAt)}
+            {copy("lastOpened")}: {item.lastSection} · {formatTimestamp(item.lastVisitedAt)}
           </p>
         </div>
         <div className="saved-stock-row-market min-w-0">
-          <p className="font-mono text-sm font-semibold tabular-nums text-[#FFFFFF]">{marketLoading ? "Loading…" : price}</p>
+          <p className="font-mono text-sm font-semibold tabular-nums text-[#FFFFFF]">{marketLoading ? copy("loadingShort") : price}</p>
           <p className={`mt-1 text-xs font-semibold tabular-nums ${snapshot?.change_percent == null ? "text-[#8E8E99]" : changePositive ? "text-[#C6F432]" : "text-[#FB7185]"}`}>
             {change}
           </p>
@@ -329,7 +336,7 @@ function SavedStockRow({
         type="button"
         onClick={onRemove}
         className="inline-flex size-11 items-center justify-center self-start rounded-lg text-[#8E8E99] hover:bg-[#FB7185]/10 hover:text-[#FB7185] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432] sm:self-center"
-        aria-label={`Remove ${item.ticker} from saved stocks`}
+        aria-label={`${copy("removeSaved")} ${item.ticker}`}
       >
         <Trash2 className="size-4" aria-hidden="true" />
       </button>

@@ -11,6 +11,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts"
+import { useLocale } from "@/lib/i18n/locale-provider"
 import { TrendingUp } from "lucide-react"
 import { GlassCard, CardHeading } from "@/components/ui/glass-card"
 import { fmt, scenarioMeta, type Scenario } from "@/lib/valuation"
@@ -60,6 +61,7 @@ function CustomTooltip({
 }
 
 export function TrajectoryChart({ scenario, data }: { scenario: Scenario; data?: DCFData }) {
+  const { t } = useLocale()
   const rows = dynamicScenarioProjection(scenario, data)
   const chartData: ChartRow[] = rows.map((p) => ({
     year: `Y${p.year}`,
@@ -71,7 +73,7 @@ export function TrajectoryChart({ scenario, data }: { scenario: Scenario; data?:
   return (
     <GlassCard>
       <CardHeading
-        title="Fundamental Trajectory"
+        title={t("trajectoryTitle")}
         subtitle={`${rows.length}-year ${driverLabel} and cash flow margin - ${scenarioMeta[scenario].label}`}
         icon={<TrendingUp className="h-4 w-4" />}
       />
@@ -128,7 +130,7 @@ export function TrajectoryChart({ scenario, data }: { scenario: Scenario; data?:
           </ResponsiveContainer>
         ) : (
           <div className="flex h-full items-center px-3 text-sm text-[#8E8E99]">
-            Trajectory requires calculated DCF projection drivers.
+            {t("trajectoryMissing")}
           </div>
         )}
       </div>

@@ -1,4 +1,5 @@
 import { Grid3x3 } from "lucide-react"
+import { useLocale } from "@/lib/i18n/locale-provider"
 import { GlassCard, CardHeading } from "@/components/ui/glass-card"
 import { fmt } from "@/lib/valuation"
 import type { DCFData } from "../DCFCard"
@@ -13,6 +14,7 @@ export function SensitivityMatrix({
   isUpdating?: boolean;
   onRetry?: () => void;
 }) {
+  const { t } = useLocale()
   const currentPrice = typeof data?.current_price === "number" && Number.isFinite(data.current_price)
     ? data.current_price
     : null;
@@ -28,20 +30,20 @@ export function SensitivityMatrix({
     return (
       <GlassCard aria-busy={isUpdating}>
         <CardHeading
-          title="WACC Sensitivity Matrix"
-          subtitle="Base-case sensitivity · center matches the Overview DCF"
+          title={t("sensitivityTitle")}
+          subtitle={t("sensitivitySubtitle")}
           icon={<Grid3x3 className="h-4 w-4" />}
         />
         <div className="p-5">
           {isUpdating ? (
             <div role="status" className="space-y-3" aria-label="Updating sensitivity matrix">
-              <p className="text-sm text-[#B8B8C2]">Updating the sensitivity matrix for the active assumptions…</p>
+              <p className="text-sm text-[#B8B8C2]">{t("sensitivityUpdating")}</p>
               <div className="h-24 animate-pulse rounded-sm bg-[#242429]/60 motion-reduce:animate-none" />
             </div>
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-[#242429] bg-[#0B0B0C] p-4">
               <div>
-                <p className="text-sm font-semibold text-[#FFFFFF]">Sensitivity matrix unavailable</p>
+                <p className="text-sm font-semibold text-[#FFFFFF]">{t("sensitivityUnavailable")}</p>
                 <p className="mt-1 max-w-2xl text-xs leading-5 text-[#B8B8C2]">
                   {warning ?? "The backend did not return sensitivity rows for this completed model. No values were inferred."}
                 </p>
@@ -79,16 +81,16 @@ export function SensitivityMatrix({
   return (
     <GlassCard aria-busy={isUpdating}>
       <CardHeading
-        title="WACC Sensitivity Matrix"
-        subtitle="Base-case sensitivity · center matches the Overview DCF"
+        title={t("sensitivityTitle")}
+        subtitle={t("sensitivitySubtitle")}
         icon={<Grid3x3 className="h-4 w-4" />}
       />
       {isUpdating ? (
         <p role="status" className="border-b border-[#242429] px-4 py-2 text-xs text-amber-300">
-          Updating for the active assumptions. The last complete matrix remains visible.
+          {t("matrixUpdating")}
         </p>
       ) : null}
-      <p id="sensitivity-scroll-hint" className="px-4 pt-3 text-[11px] text-[#8E8E99] sm:hidden">Swipe horizontally to compare discount rates.</p>
+      <p id="sensitivity-scroll-hint" className="px-4 pt-3 text-[11px] text-[#8E8E99] sm:hidden">{t("swipeRates")}</p>
       <div className="relative">
       <div
         className="max-w-full overflow-x-auto overscroll-x-contain p-2 [scroll-padding-left:9rem] [scroll-snap-type:x_proximity] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#C6F432] sm:p-4 sm:[scroll-padding-left:12rem]"
@@ -143,7 +145,7 @@ export function SensitivityMatrix({
       <div className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#121214] to-transparent sm:hidden" aria-hidden="true" />
       </div>
       <p className="px-4 pb-4 text-[11px] leading-5 text-[#8E8E99]">
-        Each cell reruns the complete model with the displayed stage-1 growth and {regulatoryFcfe ? "Cost of Equity" : "current WACC"}. The center cell preserves all active Overview assumptions.
+        {t("matrixExplain")}
       </p>
     </GlassCard>
   )

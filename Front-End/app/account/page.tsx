@@ -8,6 +8,7 @@ import { SavedStocksPanel } from '@/features/saved-stocks/saved-stocks-panel'
 import { createClient } from '@/lib/supabase/server'
 import { hasSupabaseConfig } from '@/lib/supabase/config'
 import { safeNextPath } from '@/lib/auth/redirect'
+import { getRequestTranslator } from '@/lib/i18n/server'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
@@ -15,9 +16,9 @@ export const metadata: Metadata = {
   description: 'Resume saved stock research and review your VALUATOR account details.',
 }
 
-function providerLabel(provider: unknown): string {
+function providerLabel(provider: unknown, locale: 'en' | 'th'): string {
   if (provider === 'google') return 'Google'
-  if (provider === 'email') return 'Email and password'
+  if (provider === 'email') return locale === 'th' ? 'อีเมลและรหัสผ่าน' : 'Email and password'
   if (typeof provider !== 'string' || !provider.trim()) return 'Unavailable'
   return provider
     .trim()
@@ -38,6 +39,7 @@ export default async function AccountPage({
 }: {
   searchParams: Promise<{ returnTo?: string }>
 }) {
+  const { locale, t } = await getRequestTranslator()
   const requestedReturnTo = (await searchParams).returnTo
   const safeReturnTo = requestedReturnTo ? safeNextPath(requestedReturnTo) : null
   const returnTo = safeReturnTo && safeReturnTo !== '/' && safeReturnTo !== '/account'
@@ -56,12 +58,12 @@ export default async function AccountPage({
     }
   }
 
-  const heading = user ? 'Your Valuator account' : authUnavailable ? 'Your saved research' : 'Saved stocks on this device'
+  const heading = user ? t('accountHeading') : authUnavailable ? t('accountSavedHeading') : t('accountDeviceHeading')
   const description = user
-    ? 'Resume saved analyses, review current market context, and keep your account details close at hand.'
+    ? t('accountSignedInIntro')
     : authUnavailable
-      ? 'Saved stocks on this device remain available while account verification is temporarily unavailable.'
-      : 'Review saved stocks on this device or sign in to sync them privately across devices.'
+      ? t('accountUnavailableIntro')
+      : t('accountGuestIntro')
 
   return (
     <div className="valuator-site min-h-screen overflow-x-clip bg-[#0B0B0C] text-[#FFFFFF]">
@@ -77,26 +79,26 @@ export default async function AccountPage({
         <section aria-labelledby="account-details-heading" className="mt-7 rounded-[12px] border border-[#242429] bg-[#121214] p-5">
           <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
             {authUnavailable ? <div role="status" aria-live="polite">
-              <h2 id="account-details-heading" className="text-[14px] font-semibold text-[#FFFFFF]">Account details unavailable</h2>
-              <p className="mt-2 max-w-xl text-[13px] leading-6 text-[#B8B8C2]">We could not verify your account right now. Saved stocks on this device remain available.</p>
+              <h2 id="account-details-heading" className="text-[14px] font-semibold text-[#FFFFFF]">{t('accountDetailsUnavailable')}</h2>
+              <p className="mt-2 max-w-xl text-[13px] leading-6 text-[#B8B8C2]">{t('accountVerifyFailed')}</p>
             </div> : user ? <div>
-              <h2 id="account-details-heading" className="text-[14px] font-semibold text-[#FFFFFF]">Account details</h2>
+              <h2 id="account-details-heading" className="text-[14px] font-semibold text-[#FFFFFF]">{t('accountDetails')}</h2>
               <dl className="mt-3 grid gap-2 text-[13px] sm:grid-cols-[7rem_1fr]">
-                <dt className="text-[#8E8E99]">Email</dt>
+                <dt className="text-[#8E8E99]">{t('authEmail')}</dt>
                 <dd className="break-all text-[#FFFFFF]">{user.email ?? 'Unavailable'}</dd>
-                <dt className="text-[#8E8E99]">Signed in with</dt>
-                <dd className="text-[#FFFFFF]">{providerLabel(user.app_metadata.provider)}</dd>
+                <dt className="text-[#8E8E99]">{t('signedInWith')}</dt>
+                <dd className="text-[#FFFFFF]">{providerLabel(user.app_metadata.provider, locale)}</dd>
               </dl>
             </div> : <div>
-              <h2 id="account-details-heading" className="text-[14px] font-semibold text-[#FFFFFF]">Account details</h2>
-              <p className="mt-2 max-w-xl text-[13px] leading-6 text-[#B8B8C2]">Your stocks are stored only in this browser. Sign in or create an account to merge them into a private, cross-device list.</p>
+              <h2 id="account-details-heading" className="text-[14px] font-semibold text-[#FFFFFF]">{t('accountDetails')}</h2>
+              <p className="mt-2 max-w-xl text-[13px] leading-6 text-[#B8B8C2]">{t('accountGuestNote')}</p>
             </div>}
             {authUnavailable ? (
-              <Link href="/account" className="inline-flex min-h-11 items-center rounded-[10px] border border-[#323238] px-4 text-sm font-semibold text-[#FFFFFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432]">Try again</Link>
+              <Link href="/account" className="inline-flex min-h-11 items-center rounded-[10px] border border-[#323238] px-4 text-sm font-semibold text-[#FFFFFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432]">{t('retry')}</Link>
             ) : user ? <LogoutButton /> : (
               <div className="flex flex-wrap gap-2">
-                <Link href="/login?next=%2Faccount" className="inline-flex min-h-11 items-center rounded-[10px] border border-[#323238] px-4 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432]">Sign in</Link>
-                <Link href="/register?next=%2Faccount" className="inline-flex min-h-11 items-center rounded-[10px] bg-[#C6F432] px-4 text-sm font-semibold text-[#0B0B0C] transition-colors hover:bg-[#D4F759] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0B0C]">Create account</Link>
+                <Link href="/login?next=%2Faccount" className="inline-flex min-h-11 items-center rounded-[10px] border border-[#323238] px-4 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432]">{t('signIn')}</Link>
+                <Link href="/register?next=%2Faccount" className="inline-flex min-h-11 items-center rounded-[10px] bg-[#C6F432] px-4 text-sm font-semibold text-[#0B0B0C] transition-colors hover:bg-[#D4F759] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0B0C]">{t('authCreate')}</Link>
               </div>
             )}
           </div>
