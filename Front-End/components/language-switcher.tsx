@@ -17,7 +17,7 @@ export function LanguageSwitcher() {
           type="button"
           onClick={() => { setLocale(option); router.refresh(); }}
           aria-pressed={locale === option}
-          className={`min-h-9 rounded px-2 text-xs font-semibold ${locale === option ? "bg-[#C6F432] text-[#0B0B0C]" : "text-[#B8B8C2] hover:text-white"}`}
+          className={`min-h-11 min-w-11 rounded px-2 text-xs font-semibold ${locale === option ? "bg-[#C6F432] text-[#0B0B0C]" : "text-[#B8B8C2] hover:text-white"}`}
         >
           {option.toUpperCase()}
         </button>

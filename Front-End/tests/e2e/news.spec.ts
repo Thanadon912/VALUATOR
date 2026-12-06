@@ -47,7 +47,7 @@ test.describe("News Dashboard", () => {
     await page.goto("/stocks/TSLA/news");
     
     // Verify the ticker is correct in the header
-    await expect(page.getByRole("heading", { name: "TSLA news intelligence" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "TSLA · News" })).toBeVisible();
     
     // Verify articles are rendered
     await expect(page.getByRole("heading", { name: "Tesla beats earnings estimates" })).toBeVisible();

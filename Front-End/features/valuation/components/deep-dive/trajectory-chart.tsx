@@ -12,9 +12,10 @@ import {
   YAxis,
 } from "recharts"
 import { useLocale } from "@/lib/i18n/locale-provider"
+import { formatMessage } from "@/lib/i18n/messages"
 import { TrendingUp } from "lucide-react"
 import { GlassCard, CardHeading } from "@/components/ui/glass-card"
-import { fmt, scenarioMeta, type Scenario } from "@/lib/valuation"
+import { fmt, type Scenario } from "@/lib/valuation"
 import type { DCFData } from "../DCFCard"
 import { dynamicScenarioProjection } from "./projection-table"
 
@@ -61,20 +62,21 @@ function CustomTooltip({
 }
 
 export function TrajectoryChart({ scenario, data }: { scenario: Scenario; data?: DCFData }) {
-  const { t } = useLocale()
+  const { locale, t } = useLocale()
   const rows = dynamicScenarioProjection(scenario, data)
   const chartData: ChartRow[] = rows.map((p) => ({
     year: `Y${p.year}`,
     primaryDriver: p.primaryDriver / 1e9,
     fcfMargin: p.primaryDriver > 0 ? (p.cashFlow / p.primaryDriver) * 100 : 0,
   }))
-  const driverLabel = data?.valuation_methodology === "Regulatory FCFE" ? "net income" : "revenue"
+  const driverLabel = data?.valuation_methodology === "Regulatory FCFE" ? t("netIncomeDriver") : t("revenueDriver")
+  const scenarioLabel = scenario === "bear" ? t("bearCase") : scenario === "bull" ? t("bullCase") : t("baseCase")
 
   return (
     <GlassCard>
       <CardHeading
         title={t("trajectoryTitle")}
-        subtitle={`${rows.length}-year ${driverLabel} and cash flow margin - ${scenarioMeta[scenario].label}`}
+        subtitle={formatMessage(locale, "trajectorySubtitle", { years: rows.length, driver: driverLabel, scenario: scenarioLabel })}
         icon={<TrendingUp className="h-4 w-4" />}
       />
       <div className="h-80 p-5">

@@ -268,10 +268,10 @@ test("overview exposes five engines and recalculates interactive controls", asyn
   const bookValue = await navPerShare.innerText();
   const assetMargin = page.getByText("Margin of Safety", { exact: true }).first().locator("..").locator("span");
   const bookMargin = await assetMargin.innerText();
-  await page.getByRole("button", { name: "Tangible Net-Net" }).click();
+  await page.getByRole("button", { name: "Tangible net assets" }).click();
   await expect(navPerShare).not.toHaveText(bookValue);
   await expect(assetMargin).not.toHaveText(bookMargin);
-  await expect(page.getByRole("button", { name: "Tangible Net-Net" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Tangible net assets" })).toHaveAttribute("aria-pressed", "true");
 
   const fairValue = page.getByTestId("dcf-fair-value");
   const initialFairValue = await fairValue.innerText();
@@ -280,14 +280,14 @@ test("overview exposes five engines and recalculates interactive controls", asyn
   await page.getByRole("button", { name: "Apply to workspace" }).click();
   await expect(fairValue).not.toHaveText(initialFairValue);
 
-  const blendedValue = page.getByText("Backend Blended Fair Value").locator("..").locator("td").last();
+  const blendedValue = page.getByText("Fair value from selected peers").locator("..").locator("td").last();
   const initialBlend = await blendedValue.innerText();
   
   // Verify currency symbol is present on Blended Fair Value
   expect(initialBlend).toMatch(/^\$\d+/);
   
   // Verify DDM engine shows as Incompatible without crashing the aggregate
-  await expect(page.getByText(/DDM not applicable/i)).toBeVisible();
+  await expect(page.getByText(/DDM does not apply/i)).toBeVisible();
   await expect(page.getByText("No sourced dividend distribution is available.", { exact: false })).toBeVisible();
 
   // Residual Income composition must use backend-provided per-share components.
@@ -362,16 +362,16 @@ test("DCF deep-dive changes projections while keeping a base-case sensitivity ma
   await openValuation(page);
   await page.getByRole("tab", { name: "DCF Intrinsic Deep-Dive" }).click();
 
-  for (const heading of ["Financial Bridge", "WACC Architecture", "Fundamental Trajectory", "WACC Sensitivity Matrix"]) {
+  for (const heading of ["Financial Bridge", "WACC components", "Business projections", "How assumptions change fair value"]) {
     await expect(page.getByRole("heading", { name: new RegExp(`^${heading}`) }).first()).toBeVisible();
   }
-  await expect(page.getByRole("heading", { name: /^\d+-Year Projection Array/ }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^\d+ Projected years/ }).first()).toBeVisible();
 
   const revenueRow = page.getByRole("row").filter({ hasText: "Projected Revenue" });
   const firstProjection = revenueRow.locator("td").nth(1);
   const sensitivityBaseCell = page.getByTestId("sensitivity-base-cell");
   const baseSensitivityValue = await sensitivityBaseCell.innerText();
-  await expect(page.getByText("Base-case sensitivity · center matches the Overview DCF")).toBeVisible();
+  await expect(page.getByText("The middle cell uses the active DCF assumptions")).toBeVisible();
   await page.getByRole("radio", { name: "Bear Case" }).click();
   await expect(sensitivityBaseCell).toHaveText(baseSensitivityValue);
   const bearRevenue = await firstProjection.innerText();
@@ -415,16 +415,16 @@ test("overview compares independent engines and exposes accessible help", async 
   for (const method of ["Asset-Based", "Discounted Cash Flow", "Dividend Discount Model", "Relative Valuation", "Residual Income"]) {
     await expect(page.getByText(method, { exact: true }).first()).toBeVisible();
   }
-  for (const roleLabel of ["Liquidation Floor", "Cash Flow Intrinsic Value", "Cash Yield Value", "Peer Market Pricing", "Accounting Value Creation"]) {
+  for (const roleLabel of ["Liquidation Floor", "Value of future cash flow", "Value of dividends", "Price compared with peers", "Value of returns above the required rate"]) {
     await expect(page.getByText(roleLabel, { exact: true }).first()).toBeVisible();
   }
   await expect(page.getByTestId("valuation-spectrum-overview")).toBeVisible();
   for (const abbr of ["asset", "dcf", "relative", "ri"]) {
     await expect(page.getByTestId(`spectrum-marker-label-${abbr}`)).toBeVisible();
   }
-  await expect(page.getByText("no consensus value is inferred", { exact: false })).toBeVisible();
-  await page.getByText("How the 5 valuation methods work together & how to interpret them").click();
-  await expect(page.getByText("No single formula captures every company.", { exact: false })).toBeVisible();
+  await expect(page.getByText("there is no combined fair value", { exact: false })).toBeVisible();
+  await page.getByText("How to use these five methods").click();
+  await expect(page.getByText("No single method fits every company.", { exact: false })).toBeVisible();
 
   const help = page
     .getByRole("heading", { name: /^Dividend Discount Model \(DDM\)/ })
@@ -511,7 +511,7 @@ test("DCF surfaces material last-consensus-year dependency", async ({ page }) =>
   await expect(warning).toContainText("16 revenue analysts");
   await expect(page.getByText("Full-consensus fair value", { exact: true })).toBeVisible();
   await expect(page.getByTestId("dcf-fair-value")).toHaveText("$722.77");
-  await expect(page.getByText("Available · High sensitivity", { exact: true })).toBeVisible();
+  await expect(page.getByText("Available · sensitive to estimates", { exact: true })).toBeVisible();
 
   await page.getByRole("tab", { name: "Simulation & Market Expectations" }).click();
   await expect(page.getByText("The without-last-year value is diagnostic only.", { exact: false })).toBeVisible();
@@ -529,7 +529,7 @@ test("simulation shows Monte Carlo percentiles and responsive reverse DCF", asyn
 
   await expect(page.getByText("Probabilistic Valuation Range (Monte Carlo)")).toBeVisible();
   await expect(page.getByText("How Monte Carlo works:", { exact: false })).toBeVisible();
-  await expect(page.getByText("10,000 valid outcomes from 10,000 runs", { exact: false })).toBeVisible();
+  await expect(page.getByText("The model runs 10,000 scenarios", { exact: false })).toBeVisible();
   for (const percentile of ["10th percentile", "Median", "90th percentile"]) {
     await expect(page.getByText(percentile)).toBeVisible();
   }
@@ -549,7 +549,7 @@ test("simulation shows Monte Carlo percentiles and responsive reverse DCF", asyn
   // Explicitly verify the fixture values for TSLA reverse DCF solver
   await expect(cagr).toHaveText(/12\.0/);
   await expect(margin).toHaveText(/19\.0/);
-  await expect(page.getByText(/Stage-1 requirements are not terminal assumptions/)).toBeVisible();
+  await expect(page.getByText(/The near-term requirements are separate from the terminal assumptions/)).toBeVisible();
   await expect(page.getByText("How Reverse DCF works:", { exact: false })).toBeVisible();
   await expect(page.getByText(/Model baseline: 10\.0% · Market requires \+2\.0 pts higher revenue growth/)).toBeVisible();
 
@@ -637,7 +637,7 @@ test("partial probabilistic data and missing sensitivity rows remain actionable"
   for (const percentile of ["10th percentile", "Median", "90th percentile"]) {
     await expect(page.getByText(percentile)).toBeVisible();
   }
-  await expect(page.getByText(/histogram bins were not returned/)).toBeVisible();
+  await expect(page.getByText(/did not return distribution bins/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Retry histogram" })).toBeVisible();
 });
 
@@ -645,14 +645,14 @@ test("missing sourced inputs render an explicit unavailable state", async ({ pag
   await openValuation(page, "NODATA");
   
   // Verify specific missing data warning
-  const missingInputsWarning = page.getByText(/Required sourced inputs are missing: current_price, shares_outstanding, cash_flow_from_operations/).first();
+  const missingInputsWarning = page.getByText(/Missing required sourced data: current_price, shares_outstanding, cash_flow_from_operations/).first();
   await expect(page.getByText("Inputs unavailable").first()).toBeVisible();
   await expect(missingInputsWarning).toBeVisible();
 
 
   // Verify that Monte Carlo handles missing data
   await page.getByRole("tab", { name: "Simulation & Market Expectations" }).click();
-  await expect(page.getByText(/Required sourced inputs are missing/).first()).toBeVisible();
+  await expect(page.getByText(/Missing required sourced data/).first()).toBeVisible();
   await expectCleanFinancialText(page);
 });
 
@@ -675,7 +675,7 @@ test.describe("mobile view", () => {
     const overviewTab = page.getByRole("tab", { name: "Valuation Overview" });
     const dcfTab = page.getByRole("tab", { name: "DCF Intrinsic Deep-Dive" });
     const simulationTab = page.getByRole("tab", { name: "Simulation & Market Expectations" });
-    const tangibleToggle = page.getByRole("button", { name: "Tangible Net-Net" });
+    const tangibleToggle = page.getByRole("button", { name: "Tangible net assets" });
     for (const tab of [overviewTab, dcfTab, simulationTab]) {
       const box = await tab.boundingBox();
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
@@ -692,7 +692,7 @@ test.describe("mobile view", () => {
     await dcfTab.click();
     const projectionRegion = page.getByRole("region", { name: "Projection years table" });
     await expect(projectionRegion).toBeVisible();
-    await expect(page.getByText("Swipe horizontally to compare projection years.")).toBeVisible();
+    await expect(page.getByText("Swipe to compare projection years")).toBeVisible();
     const projectionGeometry = await projectionRegion.evaluate((node) => ({ scrollWidth: node.scrollWidth, clientWidth: node.clientWidth }));
     expect(projectionGeometry.scrollWidth).toBeGreaterThan(projectionGeometry.clientWidth);
 
@@ -792,7 +792,7 @@ test("DCF assumption interactions propagate to deep-dive calculations", async ({
   await expect(page.getByText(newFairValue).first()).toBeVisible();
 
   await page.getByRole("tab", { name: "Simulation & Market Expectations" }).click();
-  await expect(page.getByText("10,000 valid outcomes from 10,000 runs")).toBeVisible();
+  await expect(page.getByText("The model runs 10,000 scenarios")).toBeVisible();
   await expect(page.getByText("10th percentile")).toBeVisible();
 
   await page.getByRole("button", { name: "Reset all" }).click();
@@ -834,8 +834,8 @@ test("failed DCF apply settles and keeps the last complete model retryable", asy
   await page.getByRole("button", { name: /DCF assumptions/i }).click();
   await page.getByLabel("Stage 1 growth", { exact: true }).fill("12.5");
   await page.getByRole("button", { name: "Apply to workspace" }).click();
-  await expect(page.getByText("Last complete result retained", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Retry model" })).toBeEnabled();
+  await expect(page.getByText("Could not update the model. The last complete result remains visible.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Try model again" })).toBeEnabled();
   await expect(fairValue).toHaveText(initialFairValue);
   await expect(page.getByText("Updating model", { exact: true })).toHaveCount(0);
 });

@@ -39,7 +39,7 @@ export async function Navbar({
 
   return (
     <header className="valuator-nav sticky inset-x-0 top-0 z-50 border-b border-white/10 bg-[#0B0B0C]/92 backdrop-blur-md">
-      <div className="mx-auto flex min-h-[4.5rem] max-w-[90rem] items-center gap-4 px-5 sm:px-8">
+      <div className={`mx-auto flex min-h-[4.5rem] max-w-[90rem] items-center px-5 sm:px-8 ${context === "account" ? "flex-wrap gap-x-4 gap-y-1 py-2 sm:flex-nowrap sm:py-0" : "gap-4"}`}>
         <Link
           href="/"
           className="valuator-wordmark inline-flex min-h-11 shrink-0 items-center text-xl font-bold text-[#FFFFFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432] sm:text-2xl"
@@ -62,7 +62,7 @@ export async function Navbar({
           </nav>
         ) : null}
 
-        <nav aria-label={context === "account" ? "Account" : "Account actions"} className="ml-auto flex items-center gap-2 sm:gap-3 md:ml-6">
+        <nav aria-label={context === "account" ? "Account" : "Account actions"} className={`ml-auto flex items-center gap-2 sm:gap-3 md:ml-6 ${context === "account" ? "w-full justify-between sm:w-auto sm:justify-start" : ""}`}>
           {context === "account" ? <LanguageSwitcher /> : null}
           {context === "account" ? (
             <>

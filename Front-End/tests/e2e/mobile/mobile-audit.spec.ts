@@ -16,7 +16,7 @@ const routeCases = [
   { name: "forgot password", path: "/forgot-password", ready: (page: Page) => page.getByRole("heading", { name: "Reset password" }) },
   { name: "account", path: "/account", ready: (page: Page) => page.getByRole("heading", { level: 1 }) },
   { name: "summary", path: "/stocks/TSLA/summary", ready: (page: Page) => page.getByRole("heading", { level: 1 }) },
-  { name: "news", path: "/stocks/TSLA/news", ready: (page: Page) => page.getByRole("heading", { name: "TSLA news intelligence" }) },
+  { name: "news", path: "/stocks/TSLA/news", ready: (page: Page) => page.getByRole("heading", { name: "TSLA · News" }) },
   { name: "valuation", path: "/stocks/TSLA/valuation", ready: (page: Page) => page.getByRole("tab", { name: "Valuation Overview" }) },
 ] as const;
 
@@ -85,7 +85,7 @@ test("landing search and all stock workspace routes remain reachable by touch", 
   await expectMobileIntegrity(page);
 
   await navigation.getByRole("link", { name: "News" }).tap();
-  await expect(page.getByRole("heading", { name: "TSLA news intelligence" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "TSLA · News" })).toBeVisible();
   await page.getByPlaceholder("Search headlines, summaries, or sources").fill("earnings");
   await expect(page.getByRole("heading", { name: "Tesla beats earnings estimates" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Tesla announces new factory" })).not.toBeVisible();
@@ -330,7 +330,7 @@ test("mobile unavailable states stay actionable and within the viewport", async 
   await page.goto("/stocks/NODATA/valuation");
   await expect(page.getByText("Inputs unavailable").first()).toBeVisible();
   await page.getByRole("tab", { name: "Simulation & Market Expectations" }).tap();
-  await expect(page.getByText(/Required sourced inputs are missing/).first()).toBeVisible();
+  await expect(page.getByText(/Missing required sourced data/).first()).toBeVisible();
   await expect(page.locator("#valuation-panel-sim")).toHaveCSS("opacity", "1");
   await expectMobileIntegrity(page);
   await expectWcag22AA(page);

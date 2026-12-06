@@ -359,7 +359,7 @@ test.describe("Saved Stocks", () => {
     await expect(panel.locator('[role="alert"]')).toContainText("Your device copy was kept");
     await expect.poll(() => page.evaluate((key) => window.localStorage.getItem(key), STORAGE_KEY)).not.toBeNull();
 
-    await panel.getByRole("button", { name: "Retry" }).click();
+    await panel.getByRole("button", { name: "Try sync again" }).click();
     await expect(panel.locator('[role="alert"]')).toHaveCount(0);
     await expect.poll(() => page.evaluate((key) => window.localStorage.getItem(key), STORAGE_KEY)).toBeNull();
 
@@ -373,7 +373,7 @@ test.describe("Saved Stocks", () => {
     await request.post(`${FIXTURE_CONTROL_URL}/__test__/saved-stocks-fail-next`, {
       data: { email, reads: 0 },
     });
-    await panel.getByRole("button", { name: "Retry" }).click();
+    await panel.getByRole("button", { name: "Try sync again" }).click();
     await expect(panel.locator('[role="alert"]')).toHaveCount(0);
     await expect(panel.getByText("TSLA", { exact: true })).toBeVisible();
   });

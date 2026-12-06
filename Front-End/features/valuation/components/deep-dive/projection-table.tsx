@@ -1,5 +1,6 @@
 import { Table, TrendingDown, Minus, TrendingUp } from "lucide-react"
 import { useLocale } from "@/lib/i18n/locale-provider"
+import { formatMessage } from "@/lib/i18n/messages"
 import { GlassCard } from "@/components/ui/glass-card"
 import { scenarioMeta, fmt, type Scenario } from "@/lib/valuation"
 import type { ApiProjectionYear, DCFData } from "../DCFCard"
@@ -72,18 +73,18 @@ export function ProjectionTable({
   onScenarioChange: (s: Scenario) => void
   dcfData?: DCFData
 }) {
-  const { t } = useLocale()
+  const { locale, t } = useLocale()
   const dataList = dynamicScenarioProjection(scenario, dcfData)
   const firstProjection = dataList[0]
   const regulatoryFcfe = isRegulatoryFcfe(dcfData)
-  const primaryDriverLabel = regulatoryFcfe ? "Projected Net Income" : "Projected Revenue"
-  const growthLabel = regulatoryFcfe ? "Net Income Growth" : "Revenue Growth"
-  const capitalDeductionLabel = firstProjection?.capitalDeductionLabel ?? (
-    regulatoryFcfe ? "Required Regulatory Capital" : "Reinvestment"
-  )
-  const cashFlowLabel = firstProjection?.cashFlowLabel ?? (
-    regulatoryFcfe ? "Free Cash Flow to Equity" : "Unlevered Free Cash Flow"
-  )
+  const primaryDriverLabel = regulatoryFcfe ? t("projectedNetIncome") : t("projectedRevenue")
+  const growthLabel = regulatoryFcfe ? t("netIncomeGrowth") : t("revenueGrowth")
+  const rawCapitalDeductionLabel = firstProjection?.capitalDeductionLabel ?? (regulatoryFcfe ? "Required Regulatory Capital" : "Reinvestment")
+  const rawCashFlowLabel = firstProjection?.cashFlowLabel ?? (regulatoryFcfe ? "Free Cash Flow to Equity" : "Unlevered Free Cash Flow")
+  const capitalDeductionLabel = rawCapitalDeductionLabel === "Required Regulatory Capital" ? t("requiredRegCapital")
+    : rawCapitalDeductionLabel === "Reinvestment" ? t("reinvestment") : rawCapitalDeductionLabel
+  const cashFlowLabel = rawCashFlowLabel === "Free Cash Flow to Equity" ? t("cashFlowEquity")
+    : rawCashFlowLabel === "Unlevered Free Cash Flow" ? t("unleveredFcf") : rawCashFlowLabel
   const rowDefs: RowDef[] = [
     { key: "primaryDriver", label: primaryDriverLabel, kind: "money" },
     { key: "growth", label: growthLabel, kind: "pct" },
@@ -102,7 +103,7 @@ export function ProjectionTable({
           </span>
           <div>
             <h3 className="text-sm font-semibold text-[#FFFFFF]">{dataList.length} {t("projectionTitle")}</h3>
-            <p className="text-[11px] text-[#8E8E99]">Driver-based {cashFlowLabel} build-up ($B) · inputs to the DCF fair value</p>
+            <p className="text-[11px] text-[#8E8E99]">{formatMessage(locale, "projectionIntro", { cashFlow: cashFlowLabel })}</p>
           </div>
         </div>
 
@@ -131,7 +132,7 @@ export function ProjectionTable({
                 {s === "bear" && <TrendingDown className="h-3.5 w-3.5" />}
                 {s === "base" && <Minus className="h-3.5 w-3.5" />}
                 {s === "bull" && <TrendingUp className="h-3.5 w-3.5" />}
-                {meta.label}
+                {s === "bear" ? t("bearCase") : s === "bull" ? t("bullCase") : t("baseCase")}
               </button>
             )
           })}

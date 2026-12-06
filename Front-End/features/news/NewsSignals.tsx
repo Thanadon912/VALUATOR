@@ -11,6 +11,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLiveQuote } from "@/components/workspace/live-quote-provider";
 import { useLocale } from "@/lib/i18n/locale-provider";
+import { formatMessage } from "@/lib/i18n/messages";
 import type { MessageKey } from "@/lib/i18n/messages";
 import { TerminalHeader } from "@/features/valuation/components/terminal-header";
 import styles from "./news-signals.module.css";
@@ -741,7 +742,7 @@ export function NewsSignals({ ticker }: { ticker: string }) {
                     </p>
                     <p>{t("verifyNews")}</p>
                     {data?.classification?.updatedAt && (
-                      <p>Company topic classification updated {new Date(data.classification.updatedAt).toLocaleDateString("en-US")}.</p>
+                      <p>{formatMessage(locale, "topicUpdated", { date: new Date(data.classification.updatedAt).toLocaleDateString(locale === "th" ? "th-TH" : "en-US") })}</p>
                     )}
                   </div>
                 </details>
@@ -758,15 +759,15 @@ export function NewsSignals({ ticker }: { ticker: string }) {
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#C6F432]" aria-hidden="true" />
             <div className="max-w-4xl space-y-1.5">
               <h3 className="font-semibold text-[#FFFFFF]">
-                Market News &amp; Sentiment Analysis Disclaimer
+                {t("newsDisclaimerTitle")}
               </h3>
               <p>
-                News articles, directional cues, and topic classifications are aggregated from third-party publishers for informational and contextual research only. Sentiment and topic indicators are automated heuristics and do not constitute trading signals, investment advice, or publisher endorsements.
+                {t("newsDisclaimerBody")}
               </p>
             </div>
           </div>
           <div className="border-t border-[#242429]/60 pt-3 text-[11px] text-[#8E8E99]">
-            VALUATOR · For informational research only — not investment advice.
+            {t("newsDisclaimerFooter")}
           </div>
         </div>
       </footer>

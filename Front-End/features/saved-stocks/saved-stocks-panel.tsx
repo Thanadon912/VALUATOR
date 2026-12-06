@@ -10,7 +10,7 @@ import { useStockSnapshots } from "./use-stock-snapshots";
 import { savedStockHref } from "./validation";
 import { StatusNotice } from "@/components/ui/status-notice";
 import { useLocale } from "@/lib/i18n/locale-provider";
-import { translate, type MessageKey } from "@/lib/i18n/messages";
+import { formatMessage, translate, type MessageKey } from "@/lib/i18n/messages";
 
 const ACCOUNT_PAGE_SIZE = 10;
 const LANDING_ITEM_COUNT = 3;
@@ -24,6 +24,8 @@ type RemovalFeedback =
 export function SavedStocksPanel({ variant = "landing" }: { variant?: "landing" | "account" }) {
   const { locale } = useLocale();
   const copy = (key: MessageKey) => translate(variant === "landing" ? "en" : locale, key);
+  const formatCopy = (key: MessageKey, values: Record<string, string | number>) =>
+    formatMessage(variant === "landing" ? "en" : locale, key, values);
   const { items, mode, loading: storeLoading, error: storeError, remove, restore, retrySync } = useSavedStocks();
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
@@ -120,7 +122,7 @@ export function SavedStocksPanel({ variant = "landing" }: { variant?: "landing" 
             <span>{variant === "landing"
               ? `${visible.length} of ${items.length} shown`
               : normalizedQuery
-                ? `${managedItems.length} / ${items.length} ${copy("matchedCount")}`
+                ? formatCopy("matchedCount", { shown: managedItems.length, total: items.length })
                 : `${items.length} ${copy("savedCount")}`}</span>
           ) : null}
           {variant === "landing" && items.length > 0 ? (
@@ -245,10 +247,10 @@ export function SavedStocksPanel({ variant = "landing" }: { variant?: "landing" 
         >
           <span>
             {removalFeedback.kind === "undo"
-              ? `${removalFeedback.item.ticker} removed from saved stocks.`
+              ? formatCopy("stockRemovedDetail", { ticker: removalFeedback.item.ticker })
               : removalFeedback.kind === "restore-error"
-                ? `${removalFeedback.item.ticker} could not be restored. Your removal is unchanged.`
-                : `${removalFeedback.ticker} restored to saved stocks.`}
+                ? formatCopy("stockRestoreFailedDetail", { ticker: removalFeedback.item.ticker })
+                : formatCopy("stockRestoredDetail", { ticker: removalFeedback.ticker })}
           </span>
         </StatusNotice>
       ) : null}
@@ -263,7 +265,7 @@ export function SavedStocksPanel({ variant = "landing" }: { variant?: "landing" 
       </footer>
 
       {variant === "account" && pageCount > 1 ? (
-        <nav className="mt-4 flex items-center justify-end gap-2" aria-label="Saved stocks pages">
+        <nav className="mt-4 flex items-center justify-end gap-2" aria-label={copy("savedPages")}>
           <button
             type="button"
             disabled={safePage === 1}
@@ -336,7 +338,7 @@ function SavedStockRow({
         type="button"
         onClick={onRemove}
         className="inline-flex size-11 items-center justify-center self-start rounded-lg text-[#8E8E99] hover:bg-[#FB7185]/10 hover:text-[#FB7185] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432] sm:self-center"
-        aria-label={`${copy("removeSaved")} ${item.ticker}`}
+        aria-label={copy("removeSaved").replace("{ticker}", item.ticker)}
       >
         <Trash2 className="size-4" aria-hidden="true" />
       </button>
