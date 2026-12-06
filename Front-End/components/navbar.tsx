@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server"
 import { LogoutButton } from "./logout-button"
 import { hasSupabaseConfig } from "@/lib/supabase/config"
 import { ArrowLeft, UserRound } from "lucide-react"
+import { getRequestTranslator } from "@/lib/i18n/server"
+import { LanguageSwitcher } from "@/components/language-switcher"
 
 const links = [
   { label: "Instrument", href: "/#instrument", mobileHref: "/#instrument" },
@@ -22,6 +24,7 @@ export async function Navbar({
   // Keep the navigation request-rendered so runtime auth environment and
   // session cookies are respected by standalone/Docker deployments.
   await cookies();
+  const { t } = await getRequestTranslator();
   let user: User | null = null;
   if (hasSupabaseConfig()) {
     try {
@@ -36,7 +39,7 @@ export async function Navbar({
 
   return (
     <header className="valuator-nav sticky inset-x-0 top-0 z-50 border-b border-white/10 bg-[#0B0B0C]/92 backdrop-blur-md">
-      <div className="mx-auto flex min-h-[4.5rem] max-w-[90rem] items-center gap-4 px-5 sm:px-8">
+      <div className={`mx-auto flex min-h-[4.5rem] max-w-[90rem] items-center px-5 sm:px-8 ${context === "account" ? "flex-wrap gap-x-4 gap-y-1 py-2 sm:flex-nowrap sm:py-0" : "gap-4"}`}>
         <Link
           href="/"
           className="valuator-wordmark inline-flex min-h-11 shrink-0 items-center text-xl font-bold text-[#FFFFFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432] sm:text-2xl"
@@ -59,27 +62,28 @@ export async function Navbar({
           </nav>
         ) : null}
 
-        <nav aria-label={context === "account" ? "Account" : "Account actions"} className="ml-auto flex items-center gap-2 sm:gap-3 md:ml-6">
+        <nav aria-label={context === "account" ? "Account" : "Account actions"} className={`ml-auto flex items-center gap-2 sm:gap-3 md:ml-6 ${context === "account" ? "w-full justify-between sm:w-auto sm:justify-start" : ""}`}>
+          {context === "account" ? <LanguageSwitcher /> : null}
           {context === "account" ? (
             <>
               <Link
                 href={returnTo ?? "/#find-fair-value"}
-                aria-label={returnTo ? `Back to ${workspaceLabel(returnTo)}` : "New analysis"}
+                aria-label={returnTo ? `${t("backTo")} ${workspaceLabel(returnTo)}` : t("newAnalysis")}
                 className="inline-flex min-h-11 items-center rounded-[10px] bg-[#C6F432] px-[14px] text-[13px] font-semibold text-[#0B0B0C] transition-colors duration-150 hover:bg-[#D4F759] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0B0C]"
               >
                 {returnTo ? <ArrowLeft className="mr-1.5 h-4 w-4" aria-hidden="true" /> : null}
-                <span className="sm:hidden">{returnTo ? "Back" : "New"}</span>
-                <span className="hidden sm:inline">{returnTo ? `Back to ${workspaceLabel(returnTo)}` : "New analysis"}</span>
+                <span className="sm:hidden">{returnTo ? t("back") : t("newAnalysis")}</span>
+                <span className="hidden sm:inline">{returnTo ? `${t("backTo")} ${workspaceLabel(returnTo)}` : t("newAnalysis")}</span>
               </Link>
               <Link
                 href="/account"
                 aria-current="page"
                 className="workspace-account-action"
-                aria-label="Account"
-                title="Account"
+                aria-label={t("account")}
+                title={t("account")}
               >
                 <UserRound className="size-4" aria-hidden="true" />
-                <span className="workspace-account-action__label">Account</span>
+                <span className="workspace-account-action__label">{t("account")}</span>
               </Link>
             </>
           ) : !user ? (

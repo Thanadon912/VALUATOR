@@ -22,6 +22,7 @@ import type {
   ValuationMeasuresData,
 } from "@/lib/api/types";
 import { formatTimestamp } from "@/lib/formatting";
+import { useLocale } from "@/lib/i18n/locale-provider";
 
 import { EpsTrendChart, PriceHistoryChart, RevenueEarningsChart } from "./illustrative-charts";
 
@@ -179,12 +180,13 @@ function CardTitle({
 }
 
 function SourcePill({ source }: { source: SourceAttribution }) {
+  const { t } = useLocale();
   return (
     <details className="group relative w-full max-w-full sm:w-auto">
       <summary className="summary-trust-control inline-flex min-h-11 max-w-full cursor-pointer list-none items-center justify-start gap-1.5 rounded-md px-1 text-left font-mono text-xs leading-5 text-[#8E8E99] transition-colors hover:text-[#C6F432] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] sm:justify-end sm:text-right [&::-webkit-details-marker]:hidden">
         <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#C6F432]" aria-hidden />
         <span className="min-w-0 whitespace-normal">{source.label}</span>
-        <span className="sr-only">Open source details</span>
+        <span className="sr-only">{t("openSourceDetails")}</span>
       </summary>
       <div className="summary-disclosure-panel absolute left-0 z-20 mt-2 w-72 max-w-[80vw] rounded-lg border border-white/10 bg-[#0B0B0C] p-3 text-left text-[13px] leading-5 text-[#B8B8C2] shadow-md sm:left-auto sm:right-0">
         <p className="break-words">{source.label}</p>
@@ -195,11 +197,11 @@ function SourcePill({ source }: { source: SourceAttribution }) {
             rel="noreferrer"
             target="_blank"
           >
-            Open provider record
+            {t("openRecord")}
             <ArrowRight className="h-3.5 w-3.5" aria-hidden />
           </a>
         ) : (
-          <p className="mt-2 text-[#8E8E99]">Provider link is unavailable.</p>
+          <p className="mt-2 text-[#8E8E99]">{t("providerLinkUnavailable")}</p>
         )}
       </div>
     </details>
@@ -207,6 +209,7 @@ function SourcePill({ source }: { source: SourceAttribution }) {
 }
 
 function SourceCoverage({ sources }: { sources: SummaryResponse["sources"] }) {
+  const { t } = useLocale();
   const providers = [...new Map(sources.map((source) => [source.provider, source])).values()];
 
   const sourceLine = (source: SummaryResponse["sources"][number], key: string) => (
@@ -226,14 +229,14 @@ function SourceCoverage({ sources }: { sources: SummaryResponse["sources"] }) {
     <>
       <details className="mt-4 border-y border-white/10 py-1 md:hidden">
         <summary className="summary-trust-control flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-xs font-semibold text-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#C6F432] [&::-webkit-details-marker]:hidden">
-          <span>Source coverage</span>
+          <span>{t("sourceCoverage")}</span>
           <span className="font-mono font-normal text-[#8E8E99]">{sources.length} source records</span>
         </summary>
         <ul className="summary-disclosure-panel grid gap-1 border-t border-white/10 py-2">{sources.map((source, index) => sourceLine(source, `${source.provider}-mobile-${index}`))}</ul>
       </details>
 
       <div className="mt-5 hidden items-center gap-3 border-y border-white/10 py-1 md:flex">
-        <span className="font-mono text-xs font-semibold text-[#FFFFFF]">Source coverage</span>
+        <span className="font-mono text-xs font-semibold text-[#FFFFFF]">{t("sourceCoverage")}</span>
         <span className="font-mono text-xs text-[#8E8E99]">
           {providers.slice(0, 3).map((source) => source.provider).join(" · ")}
           {providers.length > 3 ? ` · +${providers.length - 3} providers` : ""}
@@ -241,7 +244,7 @@ function SourceCoverage({ sources }: { sources: SummaryResponse["sources"] }) {
         </span>
         <details className="relative ml-auto">
           <summary className="summary-trust-control inline-flex min-h-11 cursor-pointer list-none items-center rounded-md px-2 text-xs font-semibold text-[#C6F432] hover:bg-[#C6F432]/[0.06] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#C6F432] [&::-webkit-details-marker]:hidden">
-            Review sources
+            {t("reviewSources")}
           </summary>
           <ul className="summary-disclosure-panel absolute right-0 top-full z-20 mt-2 grid w-[min(760px,80vw)] gap-1 rounded-lg border border-white/10 bg-[#0B0B0C] p-3 shadow-md sm:grid-cols-2">{sources.map((source, index) => sourceLine(source, `${source.provider}-register-${index}`))}</ul>
         </details>
@@ -251,12 +254,13 @@ function SourceCoverage({ sources }: { sources: SummaryResponse["sources"] }) {
 }
 
 function BasisDisclosure({ basis, label }: { basis?: string; label: string }) {
+  const { t } = useLocale();
   if (!basis) return null;
 
   return (
     <details className="mt-1.5 text-left">
       <summary className="summary-trust-control inline-flex min-h-8 cursor-pointer list-none items-center rounded-md px-2 font-sans text-xs font-semibold text-[#C6F432] hover:bg-[#C6F432]/[0.06] hover:text-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#C6F432] [&::-webkit-details-marker]:hidden">
-        Calculation basis
+        {t("calculationBasis")}
         <span className="sr-only">: calculation details for {label}</span>
       </summary>
       <p className="summary-disclosure-panel mt-1 text-xs font-normal leading-5 text-[#B8B8C2]">{basis}</p>
@@ -295,11 +299,12 @@ function StatList({
   defaultOpen?: boolean;
   id?: string;
 }) {
+  const { t } = useLocale();
   return (
     <details id={id} open={defaultOpen ? true : undefined} className="scroll-mt-28 border-t border-white/10 pt-2">
       <summary className="summary-trust-control flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-2 text-sm font-semibold text-[#FFFFFF] hover:bg-white/[0.03] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#C6F432] [&::-webkit-details-marker]:hidden">
         <span>{label}</span>
-        <span className="font-mono text-xs font-normal text-[#8E8E99]">{rows.length} metrics</span>
+        <span className="font-mono text-xs font-normal text-[#8E8E99]">{rows.length} {t("metricsCount")}</span>
       </summary>
       <dl className="summary-disclosure-panel mt-2 flex flex-col px-2 pb-2">
         {rows.map((row) => (
@@ -317,12 +322,13 @@ function StatList({
 }
 
 function BusinessHeading() {
+  const { t } = useLocale();
   return (
     <div id="business-economics" className="mb-1 flex items-center gap-4 scroll-mt-24 py-1">
-      <h2 className="text-lg font-semibold tracking-tight text-[#FFFFFF]">Business economics</h2>
+      <h2 className="text-lg font-semibold tracking-tight text-[#FFFFFF]">{t("businessEconomics")}</h2>
       <span className="h-px flex-1 bg-white/10" aria-hidden />
       <span className="font-mono text-xs text-[#8E8E99]">
-        Filing evidence
+        {t("filingEvidence")}
       </span>
     </div>
   );
@@ -343,7 +349,7 @@ type SnapshotSignal = {
   value: string;
   detail: string;
   href: string;
-  provenance: "Provider fact" | "App-derived" | "AI-assisted filing evidence";
+  provenance: string;
   icon: ReactNode;
 };
 
@@ -362,6 +368,7 @@ function InvestmentSnapshot({
   signals: SnapshotSignal[];
   evidenceNotice?: EvidenceNotice;
 }) {
+  const { t } = useLocale();
   const gridColumns = signals.length >= 4 ? "xl:grid-cols-4" : "xl:grid-cols-3";
 
   return (
@@ -369,13 +376,13 @@ function InvestmentSnapshot({
       <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
         <div>
           <h2 id="investment-snapshot-title" className="text-xl font-bold tracking-tight text-[#FFFFFF]">
-            {ticker} investment snapshot
+            {ticker} · {t("snapshot")}
           </h2>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-[#8E8E99]">
-            {signals.length} sourced signals for a fast first read. Open any signal to inspect its evidence.
+            {signals.length} {t("sourcedSignals")}
           </p>
         </div>
-        <span className="font-mono text-xs text-[#8E8E99]">No investment rating applied</span>
+        <span className="font-mono text-xs text-[#8E8E99]">{t("noRating")}</span>
       </div>
 
       <div className={`mt-5 grid border-y border-white/10 ${gridColumns}`}>
@@ -397,7 +404,7 @@ function InvestmentSnapshot({
             </strong>
             <span className="mt-1.5 block text-[13px] leading-5 text-[#8E8E99]">{signal.detail}</span>
             <span className="summary-trust-control mt-3 inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-[#C6F432] group-hover:text-[#FFFFFF]">
-              View evidence
+              {t("viewEvidence")}
               <ArrowRight className="h-3.5 w-3.5" aria-hidden />
             </span>
           </a>
@@ -422,16 +429,17 @@ function InvestmentSnapshot({
 }
 
 function SummarySectionNav() {
+  const { t } = useLocale();
   const sections = [
-    ["Snapshot", "#investment-snapshot"],
-    ["Price", "#price-history"],
-    ["Business", "#business-economics"],
-    ["Metrics", "#deep-statistics"],
+    [t("snapshot"), "#investment-snapshot"],
+    [t("price"), "#price-history"],
+    [t("business"), "#business-economics"],
+    [t("metrics"), "#deep-statistics"],
   ] as const;
 
   return (
     <nav className="summary-section-nav" aria-label="Summary sections">
-      <span className="summary-section-nav__label">Jump to</span>
+      <span className="summary-section-nav__label">{t("jumpTo")}</span>
       {sections.map(([label, href]) => (
         <a href={href} key={href}>{label}</a>
       ))}
@@ -454,6 +462,7 @@ function SummaryHeader({
   currency: string;
   liveQuoteActive: boolean;
 }) {
+  const { t } = useLocale();
   const regularPrice = quote?.regularMarketPrice ?? quote?.price;
   const regularChange = quote?.change;
   const regularChangePct = quote?.regularMarketChangePercent ?? quote?.change_percent;
@@ -462,16 +471,16 @@ function SummaryHeader({
   const extendedUp = (quote?.extendedChangePercent ?? 0) >= 0;
   const extendedLabel =
     quote?.market_state === "PRE"
-      ? "Pre-market"
+      ? t("premarket")
       : quote?.market_state === "POST" || quote?.market_state === "CLOSED"
-        ? "After hours"
-        : "Extended session";
+        ? t("afterHours")
+        : t("extendedSession");
 
   return (
     <header className="border-b border-white/10 bg-[#0B0B0C]">
       <div className="mx-auto max-w-[1400px] px-4 py-5 md:px-6">
         <p className="text-[13px] text-[#8E8E99]">
-          {quote?.exchange || company?.exchange || "Exchange unavailable"} · Market price snapshot
+          {quote?.exchange || company?.exchange || t("exchangeUnavailable")} · {t("marketSnapshot")}
           <span className="mx-1.5 text-[#323238]">•</span>
           {currency}
         </p>
@@ -486,7 +495,7 @@ function SummaryHeader({
             href={`/stocks/${summary.ticker}/valuation`}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-[#C6F432] px-4 text-sm font-bold text-[#0B0B0C] transition-colors hover:bg-[#D4F759] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432]"
           >
-            Open {summary.ticker} fair value
+            {t("openFairValue")} {summary.ticker}
             <ArrowRight className="h-4 w-4" aria-hidden />
           </a>
         </div>
@@ -504,7 +513,7 @@ function SummaryHeader({
               </span>
             </div>
             <p className="mt-1.5 text-[13px] text-[#8E8E99]">
-              Regular session date: {formatProviderDate(quote?.latest_trading_day)} · provider date
+              {t("regularDate")}: {formatProviderDate(quote?.latest_trading_day)} · {t("providerDate")}
             </p>
           </div>
 
@@ -520,14 +529,14 @@ function SummaryHeader({
               >
                 {hasExtendedQuote
                   ? `${formatChange(quote.extendedChange)} (${formatPercent(quote.extendedChangePercent, true)})`
-                  : "not reported"}
+                  : t("notReported")}
               </span>
             </div>
             <p className="mt-1.5 text-[13px] text-[#8E8E99]">
               {extendedLabel}:{" "}
               {hasExtendedQuote && quote?.extendedHoursTimestamp
                 ? formatTimestamp(quote.extendedHoursTimestamp)
-                : "provider unavailable"}
+                : t("providerUnavailable")}
             </p>
           </div>
         </div>
@@ -553,6 +562,7 @@ function RevenueMixCard({
   dimension?: RevenueMixDimension;
   setDimension: (dimension: RevenueMixDimension) => void;
 }) {
+  const { t } = useLocale();
   const dimensions = (["business_segments", "products", "geography", "end_markets"] as const).filter(
     (item) => mix?.revenue_mix[item]?.length,
   );
@@ -572,7 +582,7 @@ function RevenueMixCard({
   return (
     <WorkspaceCard>
       <CardTitle
-        title="Revenue Mix Matrix"
+        title={t("revenueMix")}
         subtitle={
           periods.length
             ? `Structural fiscal split · ${periods.map((period) => period.fiscal_year).join(" vs ")}`
@@ -623,7 +633,7 @@ function RevenueMixCard({
             <li key={item.member} className="flex items-center justify-between gap-3 text-sm">
               <span className="flex items-center gap-2 text-[#B8B8C2]">
                 <span
-                  className="summary-revenue-swatch inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm font-mono text-[10px] font-bold text-[#0B0B0C]"
+                  className="summary-revenue-swatch inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm font-mono text-xs font-bold text-[#0B0B0C]"
                   style={{ backgroundColor: revenueSwatch(categoryIndex) }}
                   aria-hidden="true"
                 >
@@ -677,7 +687,7 @@ function StackedRevenueBar({
           return (
             <div
               key={`${period.fiscal_year}-${item.member}`}
-              className="flex h-full items-center justify-center overflow-hidden border-r border-[#0B0B0C] font-mono text-[10px] font-bold leading-none text-[#0B0B0C] first:rounded-l-full last:border-r-0"
+              className="flex h-full items-center justify-center overflow-hidden border-r border-[#0B0B0C] font-mono text-xs font-bold leading-none text-[#0B0B0C] first:rounded-l-full last:border-r-0"
               style={{
                 width: `${Math.max(0, item.percentage)}%`,
                 backgroundColor: revenueSwatch(categoryIndex),
@@ -754,6 +764,7 @@ function EmptyPanel({ text, retry = true }: { text: string; retry?: boolean }) {
 }
 
 function SupplyChainCard({ summary, module, data }: { summary: SummaryResponse; module: SummaryModule; data: SupplyChainData | null }) {
+  const { t } = useLocale();
   const exposure = data?.supply_chain_exposure;
   const inputs = [...new Set((exposure?.raw_material_dependencies || []).map((item) => item.material))];
   const footprint = [...new Set((exposure?.manufacturing_locations || []).map((item) => item.country))];
@@ -770,7 +781,7 @@ function SupplyChainCard({ summary, module, data }: { summary: SummaryResponse; 
   return (
     <WorkspaceCard className="scroll-mt-24">
       <CardTitle
-        title="Supply Chain Exposure & Vulnerabilities"
+        title={t("supplyChain")}
         source={sourceCaption(summary, module)}
       />
 
@@ -798,16 +809,16 @@ function SupplyChainCard({ summary, module, data }: { summary: SummaryResponse; 
             </p>
             <dl className="mt-3 grid gap-2 text-[13px] text-[#8E8E99] sm:grid-cols-2">
               <div>
-                <dt className="font-semibold text-amber-200/90">Filing</dt>
+                <dt className="font-semibold text-amber-200/90">{t("filing")}</dt>
                 <dd className="mt-0.5">{risk.source_form || "Form unavailable"} · {risk.filing_date || "date unavailable"}</dd>
               </div>
               <div>
-                <dt className="font-semibold text-amber-200/90">Extraction status</dt>
+                <dt className="font-semibold text-amber-200/90">{t("extractionStatus")}</dt>
                 <dd className="mt-0.5">{riskIsComplete ? "Eligible for primary snapshot" : "Excluded from primary snapshot"}</dd>
               </div>
             </dl>
             <div className="mt-3 rounded-md bg-amber-400/5 px-3 py-2">
-              <p className="text-xs font-semibold text-amber-200/90">Extracted filing passage</p>
+              <p className="text-xs font-semibold text-amber-200/90">{t("extractedPassage")}</p>
               <blockquote className="mt-1 text-sm leading-relaxed text-amber-100/90">{risk.evidence}</blockquote>
               {risk.source_url ? (
                 <a className="summary-trust-control mt-2 inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-amber-200 hover:text-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432]" href={risk.source_url} target="_blank" rel="noreferrer">
@@ -841,6 +852,7 @@ function DisclosureQuadrant({ label, items, empty }: { label: string; items: str
 }
 
 function CustomerMixCard({ summary, module, data }: { summary: SummaryResponse; module: SummaryModule; data: CustomerMixData | null }) {
+  const { t } = useLocale();
   const mix = data?.customer_mix;
   const majorCustomers = (mix?.major_customers || []).filter((item) => item.percentage_basis === "revenue");
   const customerTypes = uniqueCustomerTypes(
@@ -858,15 +870,15 @@ function CustomerMixCard({ summary, module, data }: { summary: SummaryResponse; 
 
   return (
     <WorkspaceCard>
-      <CardTitle title="Customer Mix & End Markets" source={sourceCaption(summary, module)} />
+      <CardTitle title={t("customerMix")} source={sourceCaption(summary, module)} />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="border-t border-[#242429] pt-3">
-          <span className="text-xs font-semibold text-[#8E8E99]">Major customer revenue</span>
+          <span className="text-xs font-semibold text-[#8E8E99]">{t("majorCustomerRevenue")}</span>
           <p className="mt-3 text-sm leading-6 text-[#B8B8C2]">{majorCustomerText}</p>
         </div>
         <div className="border-t border-[#242429] pt-3">
-          <span className="text-xs font-semibold text-[#8E8E99]">Customer types</span>
+          <span className="text-xs font-semibold text-[#8E8E99]">{t("customerTypes")}</span>
           <div className="mt-3 flex flex-wrap gap-2">
             {(customerTypes.length ? customerTypes : ["Not explicitly disclosed"]).slice(0, 6).map((item) => (
               <span key={item} className="rounded-md border border-[#242429] bg-[#121214] px-2.5 py-1 font-mono text-xs text-[#B8B8C2]">
@@ -878,7 +890,7 @@ function CustomerMixCard({ summary, module, data }: { summary: SummaryResponse; 
       </div>
 
       <div className="mt-4 border-t border-[#242429] pt-3">
-        <span className="text-xs font-semibold text-[#8E8E99]">End markets</span>
+        <span className="text-xs font-semibold text-[#8E8E99]">{t("endMarkets")}</span>
         <ul className="mt-3 divide-y divide-[#242429]/60">
           {(endMarkets.length ? endMarkets : ["Not explicitly disclosed"]).slice(0, 6).map((item) => (
             <li key={item} className="flex items-center gap-2 py-2 text-sm text-[#B8B8C2] first:pt-0 last:pb-0">
@@ -895,6 +907,7 @@ function CustomerMixCard({ summary, module, data }: { summary: SummaryResponse; 
 }
 
 export function SummaryDashboard({ summary }: { summary: SummaryResponse }) {
+  const { t } = useLocale();
   const [priceRange, setPriceRange] = useState<PriceRange>("6M");
   const [priceRangeInteracted, setPriceRangeInteracted] = useState(false);
   const [revenueMixView, setRevenueMixView] = useState<RevenueMixDimension>("business_segments");
@@ -944,52 +957,52 @@ export function SummaryDashboard({ summary }: { summary: SummaryResponse }) {
     : availableRevenueMixDimensions[0];
 
   const keyFactItems: MetricItem[] = [
-    { label: "Previous close", value: formatCurrency(keyFacts?.previous_close, currency) },
+    { label: t("previousClose"), value: formatCurrency(keyFacts?.previous_close, currency) },
     { label: keyFacts?.range_label || "Day range", value: formatRange(keyFacts?.day_range?.low, keyFacts?.day_range?.high, currency) },
-    { label: "52-week range", value: formatRange(keyFacts?.week_52_range?.low, keyFacts?.week_52_range?.high, currency) },
-    { label: "Market cap", value: formatCurrency(keyFacts?.market_cap?.value, currency), basis: keyFacts?.market_cap?.basis },
+    { label: t("weekRange"), value: formatRange(keyFacts?.week_52_range?.low, keyFacts?.week_52_range?.high, currency) },
+    { label: t("marketCap"), value: formatCurrency(keyFacts?.market_cap?.value, currency), basis: keyFacts?.market_cap?.basis },
     { label: "P/E (ttm)", value: formatNumber(keyFacts?.pe_ratio?.value), basis: keyFacts?.pe_ratio?.basis },
     { label: "EPS (ttm)", value: formatCurrency(keyFacts?.eps?.value, currency) },
     {
       label: keyFacts?.dividend_yield?.period_type === "ttm" ? "Dividend yield (TTM)" : "Dividend yield",
-      value: keyFacts?.dividend_yield?.value == null ? "Not reported" : formatPercent(keyFacts.dividend_yield.value),
+      value: keyFacts?.dividend_yield?.value == null ? t("notReportedValue") : formatPercent(keyFacts.dividend_yield.value),
       basis: keyFacts?.dividend_yield?.basis,
     },
   ];
 
   const valuationItems: MetricItem[] = [
-    { label: "Market cap", value: formatCurrency(valuation?.metrics?.market_cap?.value, currency), basis: valuation?.metrics?.market_cap?.basis },
-    { label: "Enterprise value", value: formatCurrency(valuation?.metrics?.enterprise_value?.value, currency), basis: valuation?.metrics?.enterprise_value?.basis },
-    { label: "Trailing P/E", value: formatNumber(valuation?.metrics?.trailing_pe?.value), basis: valuation?.metrics?.trailing_pe?.basis },
-    { label: "Forward P/E", value: formatNumber(valuation?.metrics?.forward_pe?.value), basis: valuation?.metrics?.forward_pe?.basis },
-    { label: "Price / sales", value: formatNumber(valuation?.metrics?.price_to_sales?.value), basis: valuation?.metrics?.price_to_sales?.basis },
-    { label: "Price / book", value: formatNumber(valuation?.metrics?.price_to_book?.value), basis: valuation?.metrics?.price_to_book?.basis },
+    { label: t("marketCap"), value: formatCurrency(valuation?.metrics?.market_cap?.value, currency), basis: valuation?.metrics?.market_cap?.basis },
+    { label: t("enterpriseValue"), value: formatCurrency(valuation?.metrics?.enterprise_value?.value, currency), basis: valuation?.metrics?.enterprise_value?.basis },
+    { label: t("trailingPE"), value: formatNumber(valuation?.metrics?.trailing_pe?.value), basis: valuation?.metrics?.trailing_pe?.basis },
+    { label: t("forwardPE"), value: formatNumber(valuation?.metrics?.forward_pe?.value), basis: valuation?.metrics?.forward_pe?.basis },
+    { label: t("priceSales"), value: formatNumber(valuation?.metrics?.price_to_sales?.value), basis: valuation?.metrics?.price_to_sales?.basis },
+    { label: t("priceBook"), value: formatNumber(valuation?.metrics?.price_to_book?.value), basis: valuation?.metrics?.price_to_book?.basis },
     { label: "EV / revenue", value: formatNumber(valuation?.metrics?.ev_to_revenue?.value), basis: valuation?.metrics?.ev_to_revenue?.basis },
     { label: "EV / EBITDA", value: formatNumber(valuation?.metrics?.ev_to_ebitda?.value), basis: valuation?.metrics?.ev_to_ebitda?.basis },
   ];
 
   const financialHighlightItems: MetricItem[] = [
-    { label: "Revenue (ttm)", value: formatCurrency(highlights?.metrics?.revenue_ttm?.value, currency), basis: highlights?.metrics?.revenue_ttm?.basis },
-    { label: "Profit margin", value: formatPercent(highlights?.metrics?.profit_margin?.value), basis: highlights?.metrics?.profit_margin?.basis },
-    { label: "Return on assets", value: formatPercent(highlights?.metrics?.return_on_assets?.value), basis: highlights?.metrics?.return_on_assets?.basis },
-    { label: "Return on equity", value: formatPercent(highlights?.metrics?.return_on_equity?.value), basis: highlights?.metrics?.return_on_equity?.basis },
-    { label: "Net income", value: formatCurrency(highlights?.metrics?.net_income_to_common?.value, currency), basis: highlights?.metrics?.net_income_to_common?.basis },
-    { label: "Total cash", value: formatCurrency(highlights?.metrics?.total_cash?.value, currency), basis: highlights?.metrics?.total_cash?.basis },
+    { label: t("revenueTtm"), value: formatCurrency(highlights?.metrics?.revenue_ttm?.value, currency), basis: highlights?.metrics?.revenue_ttm?.basis },
+    { label: t("profitMargin"), value: formatPercent(highlights?.metrics?.profit_margin?.value), basis: highlights?.metrics?.profit_margin?.basis },
+    { label: t("returnAssets"), value: formatPercent(highlights?.metrics?.return_on_assets?.value), basis: highlights?.metrics?.return_on_assets?.basis },
+    { label: t("returnEquity"), value: formatPercent(highlights?.metrics?.return_on_equity?.value), basis: highlights?.metrics?.return_on_equity?.basis },
+    { label: t("netIncome"), value: formatCurrency(highlights?.metrics?.net_income_to_common?.value, currency), basis: highlights?.metrics?.net_income_to_common?.basis },
+    { label: t("totalCash"), value: formatCurrency(highlights?.metrics?.total_cash?.value, currency), basis: highlights?.metrics?.total_cash?.basis },
     {
-      label: "Total debt / equity",
+      label: t("debtEquity"),
       value: highlights?.metrics?.total_debt_to_equity?.value != null
         ? `${formatNumber(highlights.metrics.total_debt_to_equity.value * 100, 2)}%`
         : "—",
       basis: highlights?.metrics?.total_debt_to_equity?.basis,
     },
-    { label: "Levered free cash flow", value: formatCurrency(highlights?.metrics?.levered_free_cash_flow?.value, currency), basis: highlights?.metrics?.levered_free_cash_flow?.basis },
+    { label: t("leveredFcf"), value: formatCurrency(highlights?.metrics?.levered_free_cash_flow?.value, currency), basis: highlights?.metrics?.levered_free_cash_flow?.basis },
   ];
 
   const risk = supplyChain?.supply_chain_exposure?.risks?.[0];
   const riskHasUsableConfidence = risk != null && risk.severity !== "unknown" && Number.isFinite(risk.confidence);
   const snapshotSignals: SnapshotSignal[] = [
     {
-      label: "Valuation context",
+      label: t("valuationContext"),
       value: valuation?.metrics?.trailing_pe?.value == null
         ? "Unavailable"
         : `${formatNumber(valuation.metrics.trailing_pe.value)}× trailing P/E`,
@@ -997,11 +1010,11 @@ export function SummaryDashboard({ summary }: { summary: SummaryResponse }) {
         ? "EV / EBITDA is unavailable."
         : `${formatNumber(valuation.metrics.ev_to_ebitda.value)}× EV / EBITDA`,
       href: "#valuation-measures",
-      provenance: "App-derived",
+      provenance: t("appDerived"),
       icon: <CircleDollarSign className="h-4 w-4" aria-hidden />,
     },
     {
-      label: "Profitability",
+      label: t("profitability"),
       value: highlights?.metrics?.profit_margin?.value == null
         ? "Unavailable"
         : `${formatNumber(highlights.metrics.profit_margin.value * 100)}% profit margin`,
@@ -1009,11 +1022,11 @@ export function SummaryDashboard({ summary }: { summary: SummaryResponse }) {
         ? "Return on equity is unavailable."
         : `${formatNumber(highlights.metrics.return_on_equity.value * 100)}% return on equity`,
       href: "#financial-highlights",
-      provenance: "App-derived",
+      provenance: t("appDerived"),
       icon: <Landmark className="h-4 w-4" aria-hidden />,
     },
     {
-      label: "Cash generation",
+      label: t("cashGeneration"),
       value: highlights?.metrics?.levered_free_cash_flow?.value == null
         ? "Unavailable"
         : formatCurrency(highlights.metrics.levered_free_cash_flow.value, currency),
@@ -1021,7 +1034,7 @@ export function SummaryDashboard({ summary }: { summary: SummaryResponse }) {
         ? "Total cash is unavailable."
         : `${formatCurrency(highlights.metrics.total_cash.value, currency)} total cash`,
       href: "#financial-highlights",
-      provenance: "App-derived",
+      provenance: t("appDerived"),
       icon: <WalletCards className="h-4 w-4" aria-hidden />,
     },
   ];
@@ -1031,7 +1044,7 @@ export function SummaryDashboard({ summary }: { summary: SummaryResponse }) {
       value: sentenceCase(risk.type),
       detail: `${sentenceCase(risk.severity)} severity · ${formatConfidence(risk.confidence)}`,
       href: "#risk-evidence",
-      provenance: supplyChain?.extraction?.method === "ai" ? "AI-assisted filing evidence" : "Provider fact",
+      provenance: supplyChain?.extraction?.method === "ai" ? "AI-assisted filing evidence" : t("providerFact"),
       icon: <ShieldAlert className="h-4 w-4" aria-hidden />,
     });
   }
@@ -1061,7 +1074,7 @@ export function SummaryDashboard({ summary }: { summary: SummaryResponse }) {
         {displayWarnings.length ? (
           <details className="mx-4 mt-5 rounded-lg border border-[#242429] bg-[#0B0B0C]/55 px-3 py-2 text-sm text-[#B8B8C2] md:mx-6">
             <summary className="summary-trust-control flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-semibold text-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#C6F432] [&::-webkit-details-marker]:hidden">
-              <span>Coverage notes</span>
+              <span>{t("coverageNotes")}</span>
               <span className="font-mono text-xs font-normal text-[#8E8E99]">{displayWarnings.length} {displayWarnings.length === 1 ? "note" : "notes"}</span>
             </summary>
             <ul className="space-y-2 border-t border-[#242429] py-3 text-sm leading-6 text-[#B8B8C2]">
@@ -1077,7 +1090,7 @@ export function SummaryDashboard({ summary }: { summary: SummaryResponse }) {
           <div className="order-2 flex flex-col gap-6 lg:order-1 lg:col-span-2">
             <WorkspaceCard className="scroll-mt-24">
               <CardTitle
-                title="Price History"
+                title={t("priceHistory")}
                 subtitle={priceHistory?.interval === "daily" ? "Daily market price" : "Weekly market price"}
                 source={sourceCaption(summary, data.price_history)}
               />
@@ -1101,7 +1114,7 @@ export function SummaryDashboard({ summary }: { summary: SummaryResponse }) {
                         {range}
                       </button>
                   ))}
-                  <label className="sr-only" htmlFor="additional-price-range">Additional price ranges</label>
+                  <label className="sr-only" htmlFor="additional-price-range">{t("additionalRanges")}</label>
                   <select
                     id="additional-price-range"
                     aria-label="Additional price ranges"
@@ -1114,7 +1127,7 @@ export function SummaryDashboard({ summary }: { summary: SummaryResponse }) {
                       }
                     }}
                   >
-                    <option value="">More ranges</option>
+                    <option value="">{t("moreRanges")}</option>
                     {secondaryPriceRanges.map((range) => {
                       const disabled = priceHistory?.interval !== "daily" && (range === "1D" || range === "5D");
                       return <option disabled={disabled} key={range} value={range}>{range}</option>;
@@ -1149,17 +1162,17 @@ export function SummaryDashboard({ summary }: { summary: SummaryResponse }) {
             </div>
 
             <WorkspaceCard className="scroll-mt-24">
-              <CardTitle title="Market & Fundamentals Performance" source={sourceCaption(summary, data.revenue_earnings)} />
+              <CardTitle title={t("marketFundamentals")} source={sourceCaption(summary, data.revenue_earnings)} />
               <div id="market-performance" className="grid scroll-mt-24 grid-cols-1 gap-8 xl:grid-cols-2">
                 <div>
-                  <h3 className="mb-4 text-sm font-semibold text-[#FFFFFF]">Reported quarterly EPS</h3>
+                  <h3 className="mb-4 text-sm font-semibold text-[#FFFFFF]">{t("quarterlyEps")}</h3>
                   <div data-testid="eps-trend-chart">
                     {epsTrend?.points.length ? <EpsTrendChart points={epsTrend.points} /> : <EmptyPanel text="Reported quarterly EPS is unavailable." />}
                   </div>
                   <ModuleState module={data.eps_trend} compact />
                 </div>
                 <div>
-                  <h3 className="mb-4 text-sm font-semibold text-[#FFFFFF]">Annual revenue vs. earnings</h3>
+                  <h3 className="mb-4 text-sm font-semibold text-[#FFFFFF]">{t("annualRevenue")}</h3>
                   <div data-testid="revenue-earnings-chart">
                     {revenueEarnings?.points.length ? (
                       <RevenueEarningsChart points={revenueEarnings.points} />
@@ -1172,7 +1185,7 @@ export function SummaryDashboard({ summary }: { summary: SummaryResponse }) {
               </div>
               {latestPerformanceMovement ? (
                 <p className="mt-5 border-t border-[#242429] pt-4 text-[13px] leading-5 text-[#B8B8C2]">
-                  <span className="mr-2 font-semibold text-[#A78BFA]">Latest reported movement</span>
+                  <span className="mr-2 font-semibold text-[#A78BFA]">{t("latestMovement")}</span>
                   <span>{latestPerformanceMovement}</span>
                 </p>
               ) : null}
@@ -1182,16 +1195,16 @@ export function SummaryDashboard({ summary }: { summary: SummaryResponse }) {
           <aside className="contents lg:order-2 lg:flex lg:flex-col lg:gap-6">
             <WorkspaceCard className="order-1 scroll-mt-24">
               <div id="key-facts" className="scroll-mt-24" />
-              <CardTitle title="Key Facts" source={sourceCaption(summary, data.key_facts)} />
+              <CardTitle title={t("keyFacts")} source={sourceCaption(summary, data.key_facts)} />
               <FactGrid items={keyFactItems} module={data.key_facts} />
             </WorkspaceCard>
 
             <WorkspaceCard className="summary-sticky-rail order-3 scroll-mt-24 lg:sticky">
               <div id="deep-statistics" className="scroll-mt-24" />
-              <CardTitle title="Valuation & quality metrics" subtitle="Expand a group to inspect calculation basis" source={sourceCaption(summary, data.valuation_measures)} />
+              <CardTitle title={t("valuationMetrics")} subtitle={t("metricBasis")} source={sourceCaption(summary, data.valuation_measures)} />
               <div className="flex flex-col gap-3">
-                <StatList id="valuation-measures" defaultOpen label="Valuation measures" rows={valuationItems} />
-                <StatList id="financial-highlights" defaultOpen label="Financial highlights" rows={financialHighlightItems} />
+                <StatList id="valuation-measures" defaultOpen label={t("valuationMeasures")} rows={valuationItems} />
+                <StatList id="financial-highlights" defaultOpen label={t("financialHighlights")} rows={financialHighlightItems} />
               </div>
               <ModuleState module={data.valuation_measures} compact />
               <ModuleState module={data.financial_highlights} compact />

@@ -35,6 +35,8 @@ import {
   type DcfAssumptionValues,
 } from "./components/dcf-assumption-workspace"
 import type { Scenario } from "@/lib/valuation"
+import { useLocale } from "@/lib/i18n/locale-provider"
+import { translate, type Locale } from "@/lib/i18n/messages"
 
 const fetcher = (url: string) =>
   fetch(url, { signal: AbortSignal.timeout(90000) }).then(async (res) => {
@@ -141,6 +143,7 @@ function EngineStateCard({
   message: string
   onRetry?: () => void
 }) {
+  const { t } = useLocale()
   const icon = status === "Inputs unavailable"
     ? <Database className="h-4 w-4" />
     : status === "Inputs need attention"
@@ -151,7 +154,7 @@ function EngineStateCard({
     <GlassCard>
       <CardHeading
         title={title}
-        subtitle={status}
+        subtitle={status === "Inputs unavailable" ? t("inputUnavailable") : status === "Inputs need attention" ? t("inputAttention") : t("modelUnavailable")}
         icon={icon}
       />
       <div className="px-5 py-8 flex flex-col items-start gap-4">
@@ -162,7 +165,7 @@ function EngineStateCard({
             onClick={onRetry}
             className="min-h-11 rounded-sm border border-[#242429] bg-transparent px-4 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#18181B]"
           >
-            Retry
+            {t("retry")}
           </button>
         )}
       </div>
@@ -177,6 +180,7 @@ function renderEngine(
   isLoading: boolean,
   render: () => ReactNode,
   onRetry?: () => void,
+  locale: Locale = "en",
 ) {
   if (data?.valuation_status === "MISSING_INPUT") {
     const missing = data.underlying_assumptions?.missing_inputs ?? [];
@@ -186,8 +190,8 @@ function renderEngine(
         status="Inputs unavailable"
         message={
           missing.length
-            ? `Not calculated. Required sourced inputs are missing: ${missing.join(", ")}.`
-            : "Not calculated because required sourced inputs are missing."
+            ? `${translate(locale, "missingSourcePrefix")} ${missing.join(", ")}.`
+            : translate(locale, "notCalculatedMissing")
         }
         onRetry={onRetry}
       />
@@ -199,7 +203,7 @@ function renderEngine(
       <EngineStateCard
         title={title}
         status="Inputs need attention"
-        message={data.underlying_assumptions?.error ?? "Inputs failed validation."}
+        message={data.underlying_assumptions?.error ?? translate(locale, "failedValidation")}
         onRetry={onRetry}
       />
     )
@@ -212,7 +216,7 @@ function renderEngine(
         status="Model unavailable"
         message={
           data.underlying_assumptions?.unavailable_reason
-          ?? "The model completed but did not produce a usable fair value for this company."
+          ?? translate(locale, "noUsableValue")
         }
         onRetry={onRetry}
       />
@@ -237,6 +241,7 @@ export function ValuationDashboard({
   ticker: string;
   initialTab?: Tab;
 }) {
+  const { locale, t } = useLocale()
   const [tab, setTab] = useState<Tab>(initialTab)
   const [scenario, setScenario] = useState<Scenario>("base")
   const [appliedAssumptions, setAppliedAssumptions] = useState<{
@@ -591,7 +596,7 @@ export function ValuationDashboard({
           <aside className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#C6F432]/25 bg-[#121214] px-4 py-3" aria-label="Save this valuation workspace">
             <div>
               <p className="text-sm font-semibold text-[#FFFFFF]">Return when {ticker.toUpperCase()} inputs or market expectations change.</p>
-              <p className="mt-1 text-xs text-[#8E8E99]">Save this company to revisit later. Valuation results always recalculate from current sourced inputs.</p>
+              <p className="mt-1 text-xs text-[#8E8E99]">{t("savePrompt")}</p>
             </div>
             <SaveStockButton ticker={ticker.toUpperCase()} section="valuation" />
           </aside>
@@ -599,21 +604,21 @@ export function ValuationDashboard({
         {/* Tab group */}
         <div className="mb-4 max-w-full">
         <div role="tablist" aria-label="Valuation views" aria-orientation="horizontal" className="grid w-full grid-cols-3 rounded-md border border-[#242429] bg-[#121214] p-1">
-          {tabs.map((t) => {
-            const active = tab === t.id
-            const Icon = t.icon
+          {tabs.map((tabOption) => {
+            const active = tab === tabOption.id
+            const Icon = tabOption.icon
             return (
               <button
-                key={t.id}
+                key={tabOption.id}
                 type="button"
                 role="tab"
-                aria-label={t.label}
+                aria-label={tabOption.label}
                 aria-selected={active}
-                aria-controls={`valuation-panel-${t.id}`}
-                id={`valuation-tab-${t.id}`}
-                onClick={() => activateTab(t.id)}
-                onKeyDown={(event) => handleTabKeyDown(event, t.id)}
-                ref={(node) => { tabRefs.current[t.id] = node }}
+                aria-controls={`valuation-panel-${tabOption.id}`}
+                id={`valuation-tab-${tabOption.id}`}
+                onClick={() => activateTab(tabOption.id)}
+                onKeyDown={(event) => handleTabKeyDown(event, tabOption.id)}
+                ref={(node) => { tabRefs.current[tabOption.id] = node }}
                 tabIndex={active ? 0 : -1}
                 className={`relative flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-sm px-1 py-2 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432] focus-visible:ring-inset sm:gap-2 sm:px-4 sm:text-sm ${
                   active
@@ -622,8 +627,8 @@ export function ValuationDashboard({
                 }`}
               >
                 <Icon className={`h-4 w-4 ${active ? "text-[#C6F432]" : ""}`} />
-                <span className="truncate sm:hidden">{t.shortLabel}</span>
-                <span className="hidden truncate sm:inline">{t.label}</span>
+                <span className="truncate sm:hidden">{tabOption.id === "overview" ? t("overviewTab") : tabOption.id === "dcf" ? "DCF" : t("simulationTab")}</span>
+                <span className="hidden truncate sm:inline">{tabOption.id === "overview" ? t("overviewTab") : tabOption.id === "dcf" ? t("dcfTab") : t("simulationTab")}</span>
               </button>
             )
           })}
@@ -696,31 +701,31 @@ export function ValuationDashboard({
               <ValuationComparison items={comparisonItems} marketPrice={marketReferencePrice} />
               {dcfData?.valuation_status === "CALCULATED" ? <RealityCheckBanner data={sotpData} /> : null}
               {dcfData?.valuation_status !== "CALCULATED" ? (
-                renderEngine("Adaptive Valuation Engine", dcfData, dcfErr, dcfLoading, () => null, () => dcfMutate())
+                renderEngine(t("dcfTitle"), dcfData, dcfErr, dcfLoading, () => null, () => dcfMutate(), locale)
               ) : <details className="rounded-md border border-[#242429] bg-[#121214]">
                 <summary className="flex min-h-11 cursor-pointer items-center px-5 py-3 text-sm font-semibold text-[#FFFFFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#C6F432]">
-                  Methodology, calculation basis &amp; composition
+                  {t("methodologyDetails")}
                 </summary>
                 <div className="flex flex-col gap-6 border-t border-[#242429] p-3 sm:p-4">
-                  {renderEngine("Adaptive Valuation Engine", dcfData, dcfErr, dcfLoading, () => (
+                  {renderEngine(t("dcfTitle"), dcfData, dcfErr, dcfLoading, () => (
                     <EngineTelemetry data={displayDcfData!} />
-                  ), () => dcfMutate())}
+                  ), () => dcfMutate(), locale)}
                   {dcfData?.valuation_status === "CALCULATED" ? <SotpEvidenceNote data={dcfData?.sotp_breakdown} /> : null}
                 </div>
               </details>}
             </div>
-            {renderEngine("Asset-Based Valuation", assetData, assetErr, assetLoading, () => (
+            {renderEngine(t("assetTitle"), assetData, assetErr, assetLoading, () => (
               <AssetBasedCard data={assetData} />
-            ), () => assetMutate())}
-            {renderEngine("Discounted Cash Flow (DCF)", dcfData, dcfErr, dcfLoading, () => (
+            ), () => assetMutate(), locale)}
+            {renderEngine(t("dcfTitle"), dcfData, dcfErr, dcfLoading, () => (
               <DCFCard
                 data={displayDcfData!}
               />
-            ), () => dcfMutate())}
-            {renderEngine("Dividend Discount Model (DDM)", ddmData, ddmErr, ddmLoading, () => (
+            ), () => dcfMutate(), locale)}
+            {renderEngine(t("ddmTitle"), ddmData, ddmErr, ddmLoading, () => (
               <DDMCard data={ddmData} />
-            ), () => ddmMutate())}
-            {renderEngine("Relative Valuation", relativeData, relativeErr, relativeLoading, () => (
+            ), () => ddmMutate(), locale)}
+            {renderEngine(t("relativeTitle"), relativeData, relativeErr, relativeLoading, () => (
               <RelativeCard
                 data={relativeData}
                 selectedPeerSymbols={selectedRelativePeerSymbols}
@@ -729,11 +734,11 @@ export function ValuationDashboard({
                   setRelativePeerState({ ticker: normalizedTicker, symbols })
                 }}
               />
-            ), () => relativeMutate())}
+            ), () => relativeMutate(), locale)}
             <div className="xl:col-span-2">
-              {renderEngine("Residual Income Model (RI)", riData, riErr, riLoading, () => (
+              {renderEngine(t("riTitle"), riData, riErr, riLoading, () => (
                 <RICard data={riData} />
-              ), () => riMutate())}
+              ), () => riMutate(), locale)}
             </div>
           </motion.div>
           )}
@@ -772,7 +777,7 @@ export function ValuationDashboard({
                 />
               </>
             ) : (
-              renderEngine("DCF Intrinsic Deep-Dive", dcfData, dcfErr, dcfLoading, () => null, () => dcfMutate())
+              renderEngine(t("dcfTab"), dcfData, dcfErr, dcfLoading, () => null, () => dcfMutate(), locale)
             )}
           </motion.div>
           )}
@@ -801,7 +806,7 @@ export function ValuationDashboard({
                 <ReverseDcfSolver data={sotpData} />
               </>
             ) : (
-              renderEngine("Simulation & Market Expectations", dcfData, dcfErr, dcfLoading, () => null, () => dcfMutate())
+              renderEngine(t("simulationTab"), dcfData, dcfErr, dcfLoading, () => null, () => dcfMutate(), locale)
             )}
           </motion.div>
           )}
@@ -814,22 +819,22 @@ export function ValuationDashboard({
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#C6F432]" aria-hidden="true" />
             <div className="max-w-4xl space-y-2">
               <h3 className="font-semibold text-[#FFFFFF]">
-                Model Limitations &amp; Investment Research Disclaimer
+                {t("limitationsTitle")}
               </h3>
               <p>
-                All valuation metrics, computed fair values, margins of safety, and probabilistic simulations presented in this workspace are theoretical approximations derived from quantitative models (Discounted Cash Flow, Dividend Discount Model, Peer Multiples, Residual Income, and Asset-Based Valuation) using historical SEC filings, consensus estimates, and user-defined assumptions.
+                {t("limitationsModel")}
               </p>
               <p>
-                No mathematical formula or valuation model can predict future stock price movements or guarantee real-world investment outcomes with certainty. Actual financial performance and equity prices are influenced by broader macroeconomic conditions, interest rate fluctuations, market sentiment, industry competition, and unexpected corporate developments that cannot be modeled deterministically.
+                {t("limitationsUncertainty")}
               </p>
               <p>
-                This platform is intended solely for educational, analytical, and informational research purposes and does not constitute financial, investment, legal, or tax advice. Always conduct your own independent due diligence and consult a qualified financial professional before making investment decisions.
+                {t("limitationsPurpose")}
               </p>
             </div>
           </div>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between border-t border-[#242429]/60 pt-4 text-[11px] text-[#8E8E99]">
-            <span>VALUATOR · Sourced Valuation Engine &amp; AI-Ready Telemetry</span>
-            <span>Theoretical valuation models · Not an investment recommendation</span>
+            <span>{t("sourcedEngine")}</span>
+            <span>{t("footerNote")}</span>
           </div>
         </div>
       </footer>

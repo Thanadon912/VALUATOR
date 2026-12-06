@@ -10,6 +10,9 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLiveQuote } from "@/components/workspace/live-quote-provider";
+import { useLocale } from "@/lib/i18n/locale-provider";
+import { formatMessage } from "@/lib/i18n/messages";
+import type { MessageKey } from "@/lib/i18n/messages";
 import { TerminalHeader } from "@/features/valuation/components/terminal-header";
 import styles from "./news-signals.module.css";
 
@@ -65,12 +68,13 @@ const POSITIVE_CUE_RE = /\b(beat|beats|gain|gains|growth|outperform|record|stron
 const NEGATIVE_CUE_RE = /\b(decline|declines|drop|drops|investigation|lawsuit|miss|misses|weak|weaker)\b/i;
 const PAGE_SIZE = 10;
 
-function getRelativeTime(timestamp: number): string {
+function getRelativeTime(timestamp: number, locale: "en" | "th"): string {
   const diff = Math.max(0, Math.floor(Date.now() / 1000) - timestamp);
-  if (diff < 60) return "Just now";
-  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-  return `${Math.floor(diff / 86400)}d ago`;
+  const relative = new Intl.RelativeTimeFormat(locale === "th" ? "th-TH" : "en-US", { numeric: "auto", style: "short" });
+  if (diff < 60) return relative.format(0, "minute");
+  if (diff < 3600) return relative.format(-Math.floor(diff / 60), "minute");
+  if (diff < 86400) return relative.format(-Math.floor(diff / 3600), "hour");
+  return relative.format(-Math.floor(diff / 86400), "day");
 }
 
 function formatEasternTimestamp(timestamp: number | null): string {
@@ -99,6 +103,10 @@ function classifyDirectionalCue(article: NewsArticle): DirectionalCue {
   if (POSITIVE_CUE_RE.test(text)) return "Positive cue";
   if (NEGATIVE_CUE_RE.test(text)) return "Negative cue";
   return "No directional cue";
+}
+
+function cueLabel(cue: DirectionalCue, t: (key: MessageKey) => string) {
+  return t(cue === "Positive cue" ? "positiveCue" : cue === "Negative cue" ? "negativeCue" : "neutralCue");
 }
 
 function cueClassName(cue: DirectionalCue): string {
@@ -171,9 +179,10 @@ function SourceMark({ source }: { source: string }) {
 }
 
 function NewsSkeleton() {
+  const { t } = useLocale();
   return (
     <div className={styles.skeleton} aria-label="Loading news workspace" role="status">
-      <span className="sr-only">Loading news workspace</span>
+      <span className="sr-only">{t("loadingNews")}</span>
       <div className={styles.skeletonOverview} />
       <div className={styles.skeletonFeatured} />
       <div className={styles.skeletonToolbar} />
@@ -241,6 +250,7 @@ function ArticleActions({
 }
 
 export function NewsSignals({ ticker }: { ticker: string }) {
+  const { locale, t } = useLocale();
   const [data, setData] = useState<NewsResponse | null>(null);
   const [dcfData, setDcfData] = useState<DcfResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -441,48 +451,48 @@ export function NewsSignals({ ticker }: { ticker: string }) {
       <main className={styles.workspace} id="main-content">
         <header className={styles.pageHeader}>
           <div>
-            <h1>{ticker.toUpperCase()} news intelligence</h1>
-            <p>Provider headlines with transparent, app-derived directional cues and topic coverage.</p>
+            <h1>{ticker.toUpperCase()} · {t("newsHeading")}</h1>
+            <p>{t("newsIntro")}</p>
           </div>
           <div className={styles.headerStatus} aria-label="News timing">
             <span className={styles.liveDot} aria-hidden="true" />
-            <span>{analytics.newestTimestamp ? `Latest item ${formatEasternTimestamp(analytics.newestTimestamp)}` : "Awaiting provider data"}</span>
+            <span>{analytics.newestTimestamp ? `${t("latestItem")} ${formatEasternTimestamp(analytics.newestTimestamp)}` : t("awaitingData")}</span>
           </div>
         </header>
 
         {loading ? (
           <NewsSkeleton />
         ) : error ? (
-          <EmptyState title="News feed unavailable" message={error} actionLabel="Retry news feed" onAction={() => void loadData()} />
+          <EmptyState title={t("newsUnavailable")} message={error} actionLabel={t("retryNews")} onAction={() => void loadData()} />
         ) : processedArticles.length === 0 ? (
           <EmptyState
-            title="No provider articles available"
-            message={`The provider returned no current articles for ${ticker.toUpperCase()}. No fallback stories were generated.`}
-            actionLabel="Check again"
+            title={t("noArticles")}
+            message={`${t("noNewsMessage")} (${ticker.toUpperCase()})`}
+            actionLabel={t("checkAgain")}
             onAction={() => void loadData()}
           />
         ) : (
           <>
             <section className={styles.overview} aria-labelledby="overview-heading">
               <div className={styles.overviewHeading}>
-                <h2 id="overview-heading">Coverage snapshot</h2>
-                <span className={styles.factLabel}>Provider feed</span>
+                <h2 id="overview-heading">{t("coverage")}</h2>
+                <span className={styles.factLabel}>{t("providerFeed")}</span>
               </div>
               <dl className={styles.overviewMetrics}>
                 <div>
-                  <dt>Matching stories</dt>
+                  <dt>{t("matchingStories")}</dt>
                   <dd>{analytics.total}</dd>
                 </div>
                 <div>
-                  <dt>Distinct sources</dt>
+                  <dt>{t("distinctSources")}</dt>
                   <dd>{analytics.uniqueSources}</dd>
                 </div>
                 <div>
-                  <dt>Coverage window</dt>
+                  <dt>{t("coverageWindow")}</dt>
                   <dd>{timeRange}</dd>
                 </div>
                 <div>
-                  <dt>Saved locally</dt>
+                  <dt>{t("savedLocally")}</dt>
                   <dd>{bookmarkedIds.size}</dd>
                 </div>
               </dl>
@@ -492,8 +502,8 @@ export function NewsSignals({ ticker }: { ticker: string }) {
               <section className={styles.featured} aria-labelledby="featured-heading">
                 <div className={styles.featuredContent}>
                   <div className={styles.sectionHeadingRow}>
-                    <h2 id="featured-heading">Lead story</h2>
-                    <span className={styles.factLabel}>Provider content</span>
+                    <h2 id="featured-heading">{t("leadStory")}</h2>
+                    <span className={styles.factLabel}>{t("providerContent")}</span>
                   </div>
                   <a href={featuredStory.url} target="_blank" rel="noopener noreferrer" className={styles.featuredLink}>
                     <h3>{featuredStory.headline}</h3>
@@ -503,15 +513,15 @@ export function NewsSignals({ ticker }: { ticker: string }) {
                     <span>{featuredStory.source}</span>
                     <span aria-hidden="true">•</span>
                     <time dateTime={new Date(featuredStory.timestamp * 1000).toISOString()}>
-                      {getRelativeTime(featuredStory.timestamp)}
+                      {getRelativeTime(featuredStory.timestamp, locale)}
                     </time>
                     <span className={styles.topicChip}>{featuredStory.topic}</span>
                   </div>
                 </div>
                 <div className={styles.featuredSignal}>
-                  <span className={styles.derivedLabel}>App-derived</span>
-                  <strong className={cueClassName(featuredStory.directionalCue)}>{featuredStory.directionalCue}</strong>
-                  <p>Keyword cue only. It is not investment sentiment or a confidence score.</p>
+                  <span className={styles.derivedLabel}>{t("appDerived")}</span>
+                  <strong className={cueClassName(featuredStory.directionalCue)}>{cueLabel(featuredStory.directionalCue, t)}</strong>
+                  <p>{t("cueCaution")}</p>
                   <ArticleActions
                     story={featuredStory}
                     bookmarked={bookmarkedIds.has(featuredStory.id)}
@@ -523,7 +533,7 @@ export function NewsSignals({ ticker }: { ticker: string }) {
 
             <section className={styles.controls} aria-label="News filters">
               <label className={styles.searchField}>
-                <span className="sr-only">Search headlines, summaries, and sources</span>
+                <span className="sr-only">{t("searchNews")}</span>
                 <Search aria-hidden="true" />
                 <input
                   type="search"
@@ -532,11 +542,11 @@ export function NewsSignals({ ticker }: { ticker: string }) {
                     setSearchQuery(event.target.value);
                     setVisibleCount(PAGE_SIZE);
                   }}
-                  placeholder="Search headlines, summaries, or sources"
+                  placeholder={t("searchNews")}
                 />
               </label>
               <label className={styles.selectField}>
-                <span>Topic</span>
+                <span>{t("topic")}</span>
                 <select
                   value={activeTopic}
                   onChange={(event) => {
@@ -545,13 +555,13 @@ export function NewsSignals({ ticker }: { ticker: string }) {
                   }}
                 >
                   {topics.map((topic) => (
-                    <option key={topic}>{topic}</option>
+                    <option key={topic}>{topic === "All topics" ? t("allTopics") : topic}</option>
                   ))}
                 </select>
                 <ChevronDown aria-hidden="true" />
               </label>
               <label className={styles.selectField}>
-                <span>Window</span>
+                <span>{t("window")}</span>
                 <select
                   value={timeRange}
                   onChange={(event) => {
@@ -559,14 +569,14 @@ export function NewsSignals({ ticker }: { ticker: string }) {
                     setVisibleCount(PAGE_SIZE);
                   }}
                 >
-                  <option value="24h">Past 24 hours</option>
-                  <option value="7d">Past 7 days</option>
-                  <option value="30d">Past 30 days</option>
+                  <option value="24h">{t("past24")}</option>
+                  <option value="7d">{t("past7")}</option>
+                  <option value="30d">{t("past30")}</option>
                 </select>
                 <ChevronDown aria-hidden="true" />
               </label>
               <label className={styles.selectField}>
-                <span>Order</span>
+                <span>{t("order")}</span>
                 <select
                   value={sortBy}
                   onChange={(event) => {
@@ -574,8 +584,8 @@ export function NewsSignals({ ticker }: { ticker: string }) {
                     setVisibleCount(PAGE_SIZE);
                   }}
                 >
-                  <option value="Latest">Newest first</option>
-                  <option value="Oldest">Oldest first</option>
+                  <option value="Latest">{t("newestFirst")}</option>
+                  <option value="Oldest">{t("oldestFirst")}</option>
                 </select>
                 <ChevronDown aria-hidden="true" />
               </label>
@@ -589,12 +599,12 @@ export function NewsSignals({ ticker }: { ticker: string }) {
                 aria-pressed={showSavedOnly}
               >
                 <Bookmark className={showSavedOnly ? styles.bookmarkFilled : ""} aria-hidden="true" />
-                Saved
+                {t("saved")}
                 <span>{bookmarkedIds.size}</span>
               </button>
               {hasActiveFilters && (
                 <button type="button" className={styles.resetButton} onClick={resetFilters}>
-                  Reset
+                  {t("reset")}
                 </button>
               )}
             </section>
@@ -603,24 +613,24 @@ export function NewsSignals({ ticker }: { ticker: string }) {
               <section className={styles.feed} aria-labelledby="feed-heading">
                 <div className={styles.feedHeader}>
                   <div>
-                    <h2 id="feed-heading">Latest coverage</h2>
-                    <p aria-live="polite">{analytics.total} matching {analytics.total === 1 ? "story" : "stories"}</p>
+                    <h2 id="feed-heading">{t("latestCoverage")}</h2>
+                    <p aria-live="polite">{analytics.total} {t(analytics.total === 1 ? "story" : "stories")}</p>
                   </div>
                   <button type="button" className={styles.refreshButton} onClick={() => void loadData()}>
                     <RefreshCw aria-hidden="true" />
-                    Refresh
+                    {t("refresh")}
                   </button>
                 </div>
 
                 {filteredArticles.length === 0 ? (
                   <EmptyState
-                    title="No stories match these filters"
-                    message="Broaden the time window, topic, or search query. Provider data has not been replaced with placeholders."
-                    actionLabel="Reset filters"
+                    title={t("noMatchingStories")}
+                    message={t("broadenFilters")}
+                    actionLabel={t("resetFilters")}
                     onAction={resetFilters}
                   />
                 ) : visibleFeed.length === 0 ? (
-                  <p className={styles.singleStoryMessage}>The lead story is the only match for these filters.</p>
+                  <p className={styles.singleStoryMessage}>{t("onlyLead")}</p>
                 ) : (
                   <div className={styles.feedList}>
                     {visibleFeed.map((story) => (
@@ -636,12 +646,12 @@ export function NewsSignals({ ticker }: { ticker: string }) {
                           <span>{story.source}</span>
                         </div>
                         <div className={styles.articleTiming}>
-                          <time dateTime={new Date(story.timestamp * 1000).toISOString()}>{getRelativeTime(story.timestamp)}</time>
+                          <time dateTime={new Date(story.timestamp * 1000).toISOString()}>{getRelativeTime(story.timestamp, locale)}</time>
                           <span>{story.topic}</span>
                         </div>
                         <div className={styles.articleSignal}>
                           <span className={`${styles.cueChip} ${cueClassName(story.directionalCue)}`}>
-                            {story.directionalCue}
+                            {cueLabel(story.directionalCue, t)}
                           </span>
                         </div>
                         <ArticleActions story={story} bookmarked={bookmarkedIds.has(story.id)} onBookmark={toggleBookmark} />
@@ -656,7 +666,7 @@ export function NewsSignals({ ticker }: { ticker: string }) {
                     className={styles.loadMoreButton}
                     onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
                   >
-                    Show {Math.min(PAGE_SIZE, feed.length - visibleCount)} more stories
+                    {t("showMore")} {Math.min(PAGE_SIZE, feed.length - visibleCount)} {t("stories")}
                     <ChevronDown aria-hidden="true" />
                   </button>
                 )}
@@ -665,15 +675,15 @@ export function NewsSignals({ ticker }: { ticker: string }) {
               <aside className={styles.analysisRail} aria-label="News analysis">
                 <section className={styles.analysisSection} aria-labelledby="cue-heading">
                   <div className={styles.sectionHeadingRow}>
-                    <h2 id="cue-heading">Directional cue mix</h2>
-                    <span className={styles.derivedLabel}>App-derived</span>
+                    <h2 id="cue-heading">{t("cueMix")}</h2>
+                    <span className={styles.derivedLabel}>{t("appDerived")}</span>
                   </div>
-                  <p className={styles.analysisIntro}>Keyword occurrence across the currently filtered headlines and summaries.</p>
+                  <p className={styles.analysisIntro}>{t("cueIntro")}</p>
                   <div className={styles.barList}>
                     {analytics.directional.map((item) => (
                       <div className={styles.barItem} key={item.label}>
                         <div>
-                          <span>{item.label}</span>
+                          <span>{cueLabel(item.label, t)}</span>
                           <strong>{item.value}%</strong>
                         </div>
                         <div className={styles.barTrack}>
@@ -686,8 +696,8 @@ export function NewsSignals({ ticker }: { ticker: string }) {
 
                 <section className={styles.analysisSection} aria-labelledby="topic-heading">
                   <div className={styles.sectionHeadingRow}>
-                    <h2 id="topic-heading">Topic distribution</h2>
-                    <span className={styles.factLabel}>Provider labels</span>
+                    <h2 id="topic-heading">{t("topicDistribution")}</h2>
+                    <span className={styles.factLabel}>{t("providerLabels")}</span>
                   </div>
                   {analytics.topics.length ? (
                     <div className={styles.topicList}>
@@ -702,14 +712,14 @@ export function NewsSignals({ ticker }: { ticker: string }) {
                       ))}
                     </div>
                   ) : (
-                    <p className={styles.unavailableText}>Topic labels are unavailable for the current result set.</p>
+                    <p className={styles.unavailableText}>{t("topicLabelsUnavailable")}</p>
                   )}
                 </section>
 
                 <section className={styles.analysisSection} aria-labelledby="source-heading">
                   <div className={styles.sectionHeadingRow}>
-                    <h2 id="source-heading">Source concentration</h2>
-                    <span className={styles.factLabel}>Provider feed</span>
+                    <h2 id="source-heading">{t("sourceConcentration")}</h2>
+                    <span className={styles.factLabel}>{t("providerFeed")}</span>
                   </div>
                   <ol className={styles.sourceList}>
                     {analytics.sources.map((source) => (
@@ -723,17 +733,16 @@ export function NewsSignals({ ticker }: { ticker: string }) {
 
                 <details className={styles.methodology}>
                   <summary>
-                    <span>How derived cues work</span>
+                    <span>{t("cueMethod")}</span>
                     <ChevronDown aria-hidden="true" />
                   </summary>
                   <div>
                     <p>
-                      Directional cues use bounded keyword matching on provider headlines and summaries. They are app-derived,
-                      do not use the provider relevance score, and are not a recommendation or confidence measure.
+                      {t("cueMethodText")}
                     </p>
-                    <p>Verify material developments with the linked publisher or a primary filing.</p>
+                    <p>{t("verifyNews")}</p>
                     {data?.classification?.updatedAt && (
-                      <p>Company topic classification updated {new Date(data.classification.updatedAt).toLocaleDateString("en-US")}.</p>
+                      <p>{formatMessage(locale, "topicUpdated", { date: new Date(data.classification.updatedAt).toLocaleDateString(locale === "th" ? "th-TH" : "en-US") })}</p>
                     )}
                   </div>
                 </details>
@@ -750,15 +759,15 @@ export function NewsSignals({ ticker }: { ticker: string }) {
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#C6F432]" aria-hidden="true" />
             <div className="max-w-4xl space-y-1.5">
               <h3 className="font-semibold text-[#FFFFFF]">
-                Market News &amp; Sentiment Analysis Disclaimer
+                {t("newsDisclaimerTitle")}
               </h3>
               <p>
-                News articles, directional cues, and topic classifications are aggregated from third-party publishers for informational and contextual research only. Sentiment and topic indicators are automated heuristics and do not constitute trading signals, investment advice, or publisher endorsements.
+                {t("newsDisclaimerBody")}
               </p>
             </div>
           </div>
           <div className="border-t border-[#242429]/60 pt-3 text-[11px] text-[#8E8E99]">
-            VALUATOR · For informational research only — not investment advice.
+            {t("newsDisclaimerFooter")}
           </div>
         </div>
       </footer>

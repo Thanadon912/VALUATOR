@@ -14,6 +14,8 @@ import {
 import { Activity } from "lucide-react"
 import { GlassCard, CardHeading } from "@/components/ui/glass-card"
 import { fmt } from "@/lib/valuation"
+import { useLocale } from "@/lib/i18n/locale-provider"
+import { formatMessage } from "@/lib/i18n/messages"
 import type { DCFData } from "../DCFCard"
 import { describeMonteCarloLivePercentile } from "../../lib/valuation-interpretation"
 
@@ -26,6 +28,7 @@ export function MonteCarloCurve({
   isUpdating?: boolean
   onRetry?: () => void
 }) {
+  const { locale, t } = useLocale()
   const [compactChart, setCompactChart] = useState(false)
   const mc = data.monte_carlo_results
   const livePrice = data.current_price
@@ -52,27 +55,27 @@ export function MonteCarloCurve({
     return (
       <GlassCard aria-busy={isUpdating}>
         <CardHeading
-          title="Probabilistic Valuation Range (Monte Carlo)"
-          subtitle={isUpdating ? "Updating simulation outcomes" : "Simulation outcomes are unavailable"}
+          title={t("monteTitle")}
+          subtitle={isUpdating ? t("monteUpdatingSubtitle") : t("monteUnavailableSubtitle")}
           icon={<Activity className="h-4 w-4" />}
         />
         <div className="p-5">
           {isUpdating ? (
             <div role="status" className="space-y-3">
-              <p className="text-sm text-[#B8B8C2]">Running the 10,000-outcome simulation for the active assumptions…</p>
+              <p className="text-sm text-[#B8B8C2]">{t("monteRunning")}</p>
               <div className="h-28 animate-pulse rounded-sm bg-[#242429]/60 motion-reduce:animate-none" />
             </div>
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-[#242429] bg-[#0B0B0C] p-4">
               <div>
-                <p className="text-sm font-semibold text-[#FFFFFF]">No simulation percentiles were returned</p>
+                <p className="text-sm font-semibold text-[#FFFFFF]">{t("noPercentiles")}</p>
                 <p className="mt-1 max-w-2xl text-xs leading-5 text-[#B8B8C2]">
-                  {warning ?? "The valuation remains available, but the probabilistic layer did not return P10, P50, and P90 outcomes. No substitute values were created."}
+                  {warning ?? t("monteUnavailableDetail")}
                 </p>
               </div>
               {onRetry ? (
                 <button type="button" onClick={onRetry} className="min-h-11 rounded-sm border border-[#323238] px-4 text-sm font-semibold text-[#FFFFFF] hover:bg-[#18181B]">
-                  Retry simulation
+                  {t("retrySimulation")}
                 </button>
               ) : null}
             </div>
@@ -91,22 +94,22 @@ export function MonteCarloCurve({
   const percentiles = [
     {
       key: "P10",
-      label: "10th percentile",
-      description: "10% of valid simulations finish at or below this value",
+      label: t("p10Label"),
+      description: t("p10Description"),
       value: p10,
       color: "rgb(245 158 11)",
     },
     {
       key: "P50",
-      label: "Median",
-      description: "Half of valid simulations finish at or below this value",
+      label: t("p50Label"),
+      description: t("p50Description"),
       value: p50,
       color: "#C6F432",
     },
     {
       key: "P90",
-      label: "90th percentile",
-      description: "10% of valid simulations finish above this value",
+      label: t("p90Label"),
+      description: t("p90Description"),
       value: p90,
       color: "#FFFFFF",
     },
@@ -118,14 +121,14 @@ export function MonteCarloCurve({
     return (
       <GlassCard aria-busy={isUpdating}>
         <CardHeading
-          title="Probabilistic Valuation Range (Monte Carlo)"
-          subtitle={`${validSamples.toLocaleString()} valid outcomes from ${iterationCount.toLocaleString()} runs`}
+          title={t("monteTitle")}
+          subtitle={formatMessage(locale, "monteSampleSubtitle", { valid: validSamples.toLocaleString(), runs: iterationCount.toLocaleString() })}
           icon={<Activity className="h-4 w-4" />}
-          tooltipText="Instead of assuming a single future path, Monte Carlo runs the DCF model 10,000 times while randomly varying revenue growth and operating margins based on the company's historical volatility."
+          tooltipText={t("monteTooltip")}
         />
         {isUpdating ? (
           <p role="status" className="border-b border-[#242429] px-5 py-2 text-xs text-amber-300">
-            Updating for the active assumptions. The last complete percentiles remain visible.
+            {t("simUpdating")}
           </p>
         ) : null}
         <div className="p-5">
@@ -142,11 +145,11 @@ export function MonteCarloCurve({
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#242429] px-4 py-3">
             <p className="text-xs leading-5 text-[#B8B8C2]">
-              The percentile results are available, but the histogram bins were not returned, so no distribution chart is plotted.
+              {t("histogramMissing")}
             </p>
             {onRetry ? (
               <button type="button" onClick={onRetry} className="min-h-11 rounded-sm border border-[#323238] px-4 text-sm font-semibold text-[#FFFFFF] hover:bg-[#18181B]">
-                Retry histogram
+                {t("retryHistogram")}
               </button>
             ) : null}
           </div>
@@ -164,22 +167,22 @@ export function MonteCarloCurve({
       ? "below"
       : "within"
   const rangeComparison = safeLivePrice !== null && safeLivePrice > chartMax && chartMax > 0
-    ? `${(safeLivePrice / chartMax).toFixed(2)}× the simulated upper bound`
+    ? formatMessage(locale, "rangeAbove", { multiple: (safeLivePrice / chartMax).toFixed(2) })
     : safeLivePrice !== null && safeLivePrice < chartMin
-      ? `${(chartMin / safeLivePrice).toFixed(2)}× below the simulated lower bound`
+      ? formatMessage(locale, "rangeBelow", { multiple: (chartMin / safeLivePrice).toFixed(2) })
       : null
 
   return (
     <GlassCard aria-busy={isUpdating}>
       <CardHeading
-        title="Probabilistic Valuation Range (Monte Carlo)"
-        subtitle={`${validSamples.toLocaleString()} valid outcomes from ${iterationCount.toLocaleString()} runs · normal input perturbations`}
+        title={t("monteTitle")}
+        subtitle={formatMessage(locale, "monteSampleNormal", { valid: validSamples.toLocaleString(), runs: iterationCount.toLocaleString() })}
         icon={<Activity className="h-4 w-4" />}
-        tooltipText="Instead of assuming a single future path, Monte Carlo runs the DCF model 10,000 times while randomly varying revenue growth and operating margins based on the company's historical volatility."
+        tooltipText={t("monteTooltip")}
       />
       {isUpdating ? (
         <p role="status" className="border-b border-[#242429] px-5 py-2 text-xs text-amber-300">
-          Updating for the active assumptions. The last complete simulation remains visible.
+          {t("simUpdating")}
         </p>
       ) : null}
       <div className="grid grid-cols-1 gap-6 p-5 lg:grid-cols-[1.6fr_1fr]">
@@ -266,11 +269,11 @@ export function MonteCarloCurve({
         </div>
         {safeLivePrice !== null && !livePriceInRange ? (
           <div role="status" className="mt-3 rounded-md border border-[#242429] bg-[#0B0B0C] px-4 py-3">
-            <p className="text-xs font-semibold text-[#B8B8C2]">Live price is outside the displayed simulation range</p>
+            <p className="text-xs font-semibold text-[#B8B8C2]">{t("outsideRange")}</p>
             <p className="mt-1 text-sm leading-6 text-[#FFFFFF]">
               <span className="font-mono font-semibold tabular-nums">${fmt.money(safeLivePrice)}</span>
-              {livePricePosition === "above" ? " is above " : " is below "}
-              the simulated range of <span className="font-mono tabular-nums">${fmt.money(chartMin)}–${fmt.money(chartMax)}</span>
+              {livePricePosition === "above" ? t("rangePositionAbove") : t("rangePositionBelow")}
+              {t("rangeOf")} <span className="font-mono tabular-nums">${fmt.money(chartMin)}–${fmt.money(chartMax)}</span>
               {rangeComparison ? ` · ${rangeComparison}.` : "."}
             </p>
           </div>
@@ -295,7 +298,7 @@ export function MonteCarloCurve({
           ))}
 
           <div className="mt-1 rounded-md border border-amber-500/30 bg-amber-500/5 px-4 py-3">
-            <p className="text-xs font-medium text-amber-400">Live market price</p>
+            <p className="text-xs font-medium text-amber-400">{t("livePrice")}</p>
             <p className="mt-1 text-sm leading-relaxed text-[#FFFFFF]">
               {safeLivePrice !== null ? (
                 <>
@@ -303,14 +306,14 @@ export function MonteCarloCurve({
                     ${fmt.money(safeLivePrice)}
                   </span>
                   {typeof mc.live_price_percentile === "number"
-                    ? ` is at the ${mc.live_price_percentile.toFixed(1)}th empirical percentile of valid simulations.`
-                    : " percentile is unavailable because a live price was not included in the simulation response."}
+                    ? formatMessage(locale, "livePercentile", { percentile: mc.live_price_percentile.toFixed(1) })
+                    : t("livePercentileUnavailable")}
                 </>
-              ) : "Unavailable because no sourced market price was returned."}
+              ) : t("livePriceUnavailable")}
             </p>
-            {describeMonteCarloLivePercentile(safeLivePrice, mc.live_price_percentile) ? (
+            {describeMonteCarloLivePercentile(safeLivePrice, mc.live_price_percentile, locale) ? (
               <p className="mt-1.5 text-xs leading-5 text-amber-200/90">
-                {describeMonteCarloLivePercentile(safeLivePrice, mc.live_price_percentile)}
+                {describeMonteCarloLivePercentile(safeLivePrice, mc.live_price_percentile, locale)}
               </p>
             ) : null}
           </div>
@@ -319,8 +322,8 @@ export function MonteCarloCurve({
 
       <div className="border-t border-[#242429] px-5 py-4">
         <p className="rounded-sm border border-[#242429] bg-[#0B0B0C] px-3.5 py-2.5 text-xs leading-5 text-[#8E8E99]">
-          <strong className="font-semibold text-[#B8B8C2]">How Monte Carlo works: </strong>
-          A standard DCF assumes a single fixed path for revenue growth and operating margins. Because the future is uncertain, this engine runs the active {data.valuation_methodology || "DCF"} model {iterationCount.toLocaleString()} times and varies growth and margins based on the company&apos;s historical volatility. This maps out a realistic probability range from Bear (<span className="font-mono text-[#B8B8C2]">P10: ${fmt.money(p10)}</span>) to Base (<span className="font-mono text-[#C6F432]">P50: ${fmt.money(p50)}</span>) to Bull (<span className="font-mono text-[#FFFFFF]">P90: ${fmt.money(p90)}</span>).
+          <strong className="font-semibold text-[#B8B8C2]">{t("monteExplainTitle")} </strong>
+          {t("monteExplain")} (<span className="font-mono text-[#B8B8C2]">P10: ${fmt.money(p10)}</span> · <span className="font-mono text-[#C6F432]">P50: ${fmt.money(p50)}</span> · <span className="font-mono text-[#FFFFFF]">P90: ${fmt.money(p90)}</span>)
         </p>
       </div>
     </GlassCard>

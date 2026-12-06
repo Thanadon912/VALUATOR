@@ -1,4 +1,6 @@
 import { Table, TrendingDown, Minus, TrendingUp } from "lucide-react"
+import { useLocale } from "@/lib/i18n/locale-provider"
+import { formatMessage } from "@/lib/i18n/messages"
 import { GlassCard } from "@/components/ui/glass-card"
 import { scenarioMeta, fmt, type Scenario } from "@/lib/valuation"
 import type { ApiProjectionYear, DCFData } from "../DCFCard"
@@ -71,17 +73,18 @@ export function ProjectionTable({
   onScenarioChange: (s: Scenario) => void
   dcfData?: DCFData
 }) {
+  const { locale, t } = useLocale()
   const dataList = dynamicScenarioProjection(scenario, dcfData)
   const firstProjection = dataList[0]
   const regulatoryFcfe = isRegulatoryFcfe(dcfData)
-  const primaryDriverLabel = regulatoryFcfe ? "Projected Net Income" : "Projected Revenue"
-  const growthLabel = regulatoryFcfe ? "Net Income Growth" : "Revenue Growth"
-  const capitalDeductionLabel = firstProjection?.capitalDeductionLabel ?? (
-    regulatoryFcfe ? "Required Regulatory Capital" : "Reinvestment"
-  )
-  const cashFlowLabel = firstProjection?.cashFlowLabel ?? (
-    regulatoryFcfe ? "Free Cash Flow to Equity" : "Unlevered Free Cash Flow"
-  )
+  const primaryDriverLabel = regulatoryFcfe ? t("projectedNetIncome") : t("projectedRevenue")
+  const growthLabel = regulatoryFcfe ? t("netIncomeGrowth") : t("revenueGrowth")
+  const rawCapitalDeductionLabel = firstProjection?.capitalDeductionLabel ?? (regulatoryFcfe ? "Required Regulatory Capital" : "Reinvestment")
+  const rawCashFlowLabel = firstProjection?.cashFlowLabel ?? (regulatoryFcfe ? "Free Cash Flow to Equity" : "Unlevered Free Cash Flow")
+  const capitalDeductionLabel = rawCapitalDeductionLabel === "Required Regulatory Capital" ? t("requiredRegCapital")
+    : rawCapitalDeductionLabel === "Reinvestment" ? t("reinvestment") : rawCapitalDeductionLabel
+  const cashFlowLabel = rawCashFlowLabel === "Free Cash Flow to Equity" ? t("cashFlowEquity")
+    : rawCashFlowLabel === "Unlevered Free Cash Flow" ? t("unleveredFcf") : rawCashFlowLabel
   const rowDefs: RowDef[] = [
     { key: "primaryDriver", label: primaryDriverLabel, kind: "money" },
     { key: "growth", label: growthLabel, kind: "pct" },
@@ -99,8 +102,8 @@ export function ProjectionTable({
             <Table className="h-4 w-4" />
           </span>
           <div>
-            <h3 className="text-sm font-semibold text-[#FFFFFF]">{dataList.length}-Year Projection Array</h3>
-            <p className="text-[11px] text-[#8E8E99]">Driver-based {cashFlowLabel} build-up ($B) · inputs to the DCF fair value</p>
+            <h3 className="text-sm font-semibold text-[#FFFFFF]">{dataList.length} {t("projectionTitle")}</h3>
+            <p className="text-[11px] text-[#8E8E99]">{formatMessage(locale, "projectionIntro", { cashFlow: cashFlowLabel })}</p>
           </div>
         </div>
 
@@ -129,13 +132,13 @@ export function ProjectionTable({
                 {s === "bear" && <TrendingDown className="h-3.5 w-3.5" />}
                 {s === "base" && <Minus className="h-3.5 w-3.5" />}
                 {s === "bull" && <TrendingUp className="h-3.5 w-3.5" />}
-                {meta.label}
+                {s === "bear" ? t("bearCase") : s === "bull" ? t("bullCase") : t("baseCase")}
               </button>
             )
           })}
         </div>
       </div>
-      <p id="projection-scroll-hint" className="px-4 pt-3 text-[11px] text-[#8E8E99] sm:hidden">Swipe horizontally to compare projection years.</p>
+      <p id="projection-scroll-hint" className="px-4 pt-3 text-[11px] text-[#8E8E99] sm:hidden">{t("swipeYears")}</p>
       <div className="relative">
       <div
         className="max-w-full overflow-x-auto overscroll-x-contain p-2 [scroll-padding-left:9rem] [scroll-snap-type:x_proximity] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#C6F432] sm:p-4 sm:[scroll-padding-left:12rem]"
@@ -148,7 +151,7 @@ export function ProjectionTable({
           <table className="w-full min-w-[1120px] table-fixed border-collapse text-sm">
           <thead>
             <tr className="text-xs text-[#8E8E99]">
-              <th className="sticky left-0 z-30 w-36 min-w-36 max-w-36 border-r border-[#242429] bg-[#0B0B0C] px-3 py-1.5 text-left font-medium shadow-[12px_0_18px_-14px_rgba(198,244,50,0.45)] sm:w-48 sm:min-w-48 sm:max-w-48" data-testid="projection-sticky-label">Line Item</th>
+              <th className="sticky left-0 z-30 w-36 min-w-36 max-w-36 border-r border-[#242429] bg-[#0B0B0C] px-3 py-1.5 text-left font-medium shadow-[12px_0_18px_-14px_rgba(198,244,50,0.45)] sm:w-48 sm:min-w-48 sm:max-w-48" data-testid="projection-sticky-label">{t("lineItem")}</th>
               {dataList.map((p) => (
                 <th key={p.year} className="w-20 min-w-20 snap-start px-3 py-1.5 text-right font-medium">
                   Year {p.year}
@@ -204,7 +207,7 @@ export function ProjectionTable({
         </table>
         ) : (
           <div className="px-3 py-8 text-sm text-[#8E8E99]">
-            Projection rows require calculated DCF revenue drivers.
+            {t("projectionMissing")}
           </div>
         )}
       </div>

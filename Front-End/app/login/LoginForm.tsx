@@ -8,6 +8,8 @@ import { StatusNotice } from '@/components/ui/status-notice'
 import { useAuthFormValidation } from '@/components/auth/use-auth-form-validation'
 import { authPageHref } from '@/lib/auth/redirect'
 import { type AuthFieldErrors, type AuthFieldValues, validateEmail, validatePassword } from '@/lib/auth/validation'
+import { useLocale } from '@/lib/i18n/locale-provider'
+import { localizeAuthError } from '@/lib/i18n/auth-errors'
 
 function validateLogin(values: AuthFieldValues): AuthFieldErrors {
   const email = validateEmail(values.email)
@@ -19,11 +21,12 @@ function validateLogin(values: AuthFieldValues): AuthFieldErrors {
 }
 
 export function LoginForm({ next = '/' }: { next?: string }) {
+  const { locale, t } = useLocale()
   const [state, formAction, pending] = useActionState(login, null)
 
   const validation = useAuthFormValidation(state?.fieldErrors, validateLogin)
-  const emailError = validation.errorFor('email')
-  const passwordError = validation.errorFor('password')
+  const emailError = localizeAuthError(validation.errorFor('email'), locale)
+  const passwordError = localizeAuthError(validation.errorFor('password'), locale)
   const emailProps = validation.fieldProps('email')
   const passwordProps = validation.fieldProps('password')
 
@@ -31,12 +34,12 @@ export function LoginForm({ next = '/' }: { next?: string }) {
     <form action={formAction} noValidate onSubmit={validation.onSubmit} className="flex flex-col gap-4">
       <input type="hidden" name="next" value={next} />
       {state?.error && !emailError && !passwordError && (
-        <StatusNotice tone="error" title={state.reason === 'invalid_credentials' ? "We couldn’t sign you in" : "Sign-in is temporarily unavailable"}>
+        <StatusNotice tone="error" title={state.reason === 'invalid_credentials' ? t("authSignInFailed") : t("authSignInUnavailable")}>
           {state.error}
         </StatusNotice>
       )}
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="email" className="text-[12px] font-semibold text-[#B8B8C2]">Email</label>
+        <label htmlFor="email" className="text-[12px] font-semibold text-[#B8B8C2]">{t("authEmail")}</label>
         <input
           id="email"
           name="email"
@@ -58,12 +61,12 @@ export function LoginForm({ next = '/' }: { next?: string }) {
       <PasswordField
         id="password"
         name="password"
-        label="Password"
+        label={t("authPassword")}
         autoComplete="current-password"
         error={passwordError}
         rightElement={
           <Link href={authPageHref('/forgot-password', next)} className="-mr-1 rounded-sm px-1 py-1 text-[13px] font-medium text-[#C6F432] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432]">
-            Forgot password?
+            {t("authForgot")}
           </Link>
         }
         onBlur={passwordProps.onBlur}
@@ -76,7 +79,7 @@ export function LoginForm({ next = '/' }: { next?: string }) {
         aria-busy={pending}
         className="mt-2 h-[44px] w-full rounded-[10px] bg-[#C6F432] px-3 py-2 text-[13px] font-semibold text-[#0B0B0C] transition-colors hover:bg-[#D4F759] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFFFFF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#121214] disabled:opacity-50"
       >
-        {pending ? 'Signing in…' : 'Sign in'}
+        {pending ? t("authSigningIn") : t("signIn")}
       </button>
     </form>
   )

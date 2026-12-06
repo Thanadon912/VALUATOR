@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import { LocaleProvider } from "@/lib/i18n/locale-provider";
 
 import { listSavedStocks } from "@/features/saved-stocks/actions";
 import { SavedStocksProvider } from "@/features/saved-stocks/saved-stocks-provider";
@@ -25,13 +27,14 @@ export default async function RootLayout({
     listSavedStocks(),
     listValuationAssumptions(),
   ]);
+  const locale = (await cookies()).get("valuator-locale")?.value === "th" ? "th" : "en";
   const initialSavedStocks = savedStocks.ok ? savedStocks.data : null;
   const initialValuationAssumptions = valuationAssumptions.ok
     ? valuationAssumptions.data
     : null;
 
   return (
-    <html lang="en">
+    <html lang={locale}>
       <body>
         <ReleaseFreshness
           currentRevision={
@@ -40,11 +43,13 @@ export default async function RootLayout({
             "development"
           }
         />
-        <SavedStocksProvider initialSession={initialSavedStocks}>
-          <ValuationAssumptionsProvider initialSession={initialValuationAssumptions}>
-            {children}
-          </ValuationAssumptionsProvider>
-        </SavedStocksProvider>
+        <LocaleProvider initialLocale={locale}>
+          <SavedStocksProvider initialSession={initialSavedStocks}>
+            <ValuationAssumptionsProvider initialSession={initialValuationAssumptions}>
+              {children}
+            </ValuationAssumptionsProvider>
+          </SavedStocksProvider>
+        </LocaleProvider>
       </body>
     </html>
   );

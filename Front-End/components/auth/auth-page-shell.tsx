@@ -1,6 +1,10 @@
+"use client";
+
 import Link from "next/link";
 import { ReactNode } from "react";
 import { authPageHref } from "@/lib/auth/redirect";
+import { useLocale } from "@/lib/i18n/locale-provider";
+import { LanguageSwitcher } from "@/components/language-switcher";
 
 type AuthPageShellProps = {
   children: ReactNode;
@@ -26,18 +30,19 @@ export function AuthPageShell({
   nextPath = "/",
   notice,
 }: AuthPageShellProps) {
-  const destination = destinationLabel(nextPath);
+  const { locale, t } = useLocale();
+  const destination = nextPath === "/account" ? t("authYourAccount") : destinationLabel(nextPath);
   let actionLabel = "";
   let actionHref = "";
   
   if (contextAction === "login") {
-    actionLabel = "Create account";
+    actionLabel = t("authCreate");
     actionHref = authPageHref("/register", nextPath);
   } else if (contextAction === "register" || contextAction === "forgot-password") {
-    actionLabel = "Sign in";
+    actionLabel = t("signIn");
     actionHref = authPageHref("/login", nextPath);
   } else if (contextAction === "update-password") {
-    actionLabel = "Cancel";
+    actionLabel = t("authCancel");
     actionHref = authPageHref("/login", nextPath);
   }
 
@@ -51,12 +56,15 @@ export function AuthPageShell({
         >
           VALUATOR<span aria-hidden="true" className="ml-1 inline-block size-2 bg-[#C6F432]" />
         </Link>
-        <Link
-          href={actionHref}
-          className="inline-flex min-h-[44px] items-center px-1 text-[13px] font-medium text-[#C6F432] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432]"
-        >
-          {actionLabel}
-        </Link>
+        <div className="flex items-center gap-3">
+          <LanguageSwitcher />
+          <Link
+            href={actionHref}
+            className="inline-flex min-h-[44px] items-center px-1 text-[13px] font-medium text-[#C6F432] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432]"
+          >
+            {actionLabel}
+          </Link>
+        </div>
       </header>
       <main className="flex flex-1 justify-center px-4 pb-6 pt-8 sm:px-6 sm:pb-16 sm:pt-20">
         <div className="h-fit w-full max-w-[448px] rounded-[14px] border border-[#242429] bg-[#121214] p-5 sm:p-6">
@@ -65,7 +73,7 @@ export function AuthPageShell({
             <p className="mt-1 text-[13px] leading-5 text-[#B8B8C2]">{description}</p>
             {destination ? (
               <p className="mt-2 text-[13px] font-medium text-[#FFFFFF]">
-                Continue to {destination} after sign-in.
+                {t("authContinue")} {destination}{locale === "th" ? "" : "."}
               </p>
             ) : null}
           </div>

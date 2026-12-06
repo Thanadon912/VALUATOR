@@ -5,10 +5,7 @@ import { isGoogleAuthEnabled } from "@/lib/supabase/config";
 import { LoginForm } from "./LoginForm";
 import Link from "next/link";
 import { StatusNotice } from "@/components/ui/status-notice";
-
-const AUTH_MESSAGES: Record<string, string> = {
-  confirmation_failed: "It may have expired or already been used. Choose a recovery option below.",
-};
+import { getRequestTranslator } from "@/lib/i18n/server";
 
 export default async function LoginPage({
   searchParams,
@@ -16,20 +13,21 @@ export default async function LoginPage({
   searchParams: Promise<{ next?: string; authError?: string; message?: string }>;
 }) {
   const params = await searchParams;
+  const { t } = await getRequestTranslator();
   const next = safeNextPath(params.next);
-  const authError = params.authError ? AUTH_MESSAGES[params.authError] : null;
+  const authError = params.authError === "confirmation_failed" ? t("authInvalidLinkBody") : null;
   const passwordUpdated = params.message === "password_updated";
   const notice = authError ? (
     <StatusNotice
       tone="error"
-      title="This link is no longer valid"
+      title={t("authInvalidLink")}
       actions={(
         <>
           <Link className="inline-flex min-h-11 items-center font-semibold text-[#C6F432] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432]" href={authPageHref("/forgot-password", next)}>
-            Request a reset link
+            {t("authRequestNew")}
           </Link>
           <Link className="inline-flex min-h-11 items-center font-semibold text-[#FFFFFF] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432]" href={authPageHref("/register", next)}>
-            Return to account setup
+            {t("authReturnSetup")}
           </Link>
         </>
       )}
@@ -37,15 +35,15 @@ export default async function LoginPage({
       {authError}
     </StatusNotice>
   ) : passwordUpdated ? (
-    <StatusNotice tone="success" title="Password updated">
-      Sign in with your new password.
+    <StatusNotice tone="success" title={t("authPasswordUpdated")}>
+      {t("authPasswordUpdatedBody")}
     </StatusNotice>
   ) : null;
 
   return (
     <AuthPageShell
-      title="Sign in"
-      description="Return to your saved stocks and valuation workspace."
+      title={t("signIn")}
+      description={t("authLoginIntro")}
       contextAction="login"
       nextPath={next}
       notice={notice}
@@ -54,7 +52,7 @@ export default async function LoginPage({
       {isGoogleAuthEnabled() ? <GoogleAuthButton next={next} /> : null}
 
       <p className="mt-6 text-center text-[12px] text-[#8E8E99]">
-        Saved stocks are private to your account.
+        {t("authPrivate")}
       </p>
     </AuthPageShell>
   );

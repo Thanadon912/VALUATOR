@@ -83,6 +83,7 @@ export default defineConfig({
       use: {
         ...devices["Pixel 5"],
         browserName: "chromium",
+        channel: process.env.E2E_BROWSER_CHANNEL || undefined,
         viewport: { width: 360, height: 800 },
       },
     },

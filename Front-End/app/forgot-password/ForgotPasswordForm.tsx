@@ -7,6 +7,8 @@ import { requestPasswordReset } from '@/app/login/actions'
 import { StatusNotice } from '@/components/ui/status-notice'
 import { useAuthFormValidation } from '@/components/auth/use-auth-form-validation'
 import { type AuthFieldErrors, type AuthFieldValues, validateEmail } from '@/lib/auth/validation'
+import { useLocale } from '@/lib/i18n/locale-provider'
+import { localizeAuthError } from '@/lib/i18n/auth-errors'
 
 function validateReset(values: AuthFieldValues): AuthFieldErrors {
   const email = validateEmail(values.email)
@@ -14,11 +16,12 @@ function validateReset(values: AuthFieldValues): AuthFieldErrors {
 }
 
 export function ForgotPasswordForm({ next = '/' }: { next?: string }) {
+  const { locale, t } = useLocale()
   const [state, formAction, pending] = useActionState(requestPasswordReset, null)
   const [dismissedEmail, setDismissedEmail] = useState<string | null>(null)
 
   const validation = useAuthFormValidation(state?.fieldErrors, validateReset)
-  const emailError = validation.errorFor('email')
+  const emailError = localizeAuthError(validation.errorFor('email'), locale)
   const emailProps = validation.fieldProps('email')
   const showSuccess = state?.reason === 'reset_sent' && dismissedEmail !== state.email
 
@@ -29,22 +32,22 @@ export function ForgotPasswordForm({ next = '/' }: { next?: string }) {
         <StatusNotice
           tone={state.reason === 'rate_limited' || state.reason === 'email_test_recipient_only' ? 'caution' : 'error'}
           title={state.reason === 'email_test_recipient_only'
-            ? 'Email test mode is active'
+            ? t("authTestMode")
             : state.reason === 'rate_limited'
-              ? 'A link was requested recently'
-              : 'Password reset is temporarily unavailable'}
+              ? t("authResetRecent")
+              : t("authResetUnavailable")}
           icon={state.reason === 'rate_limited' ? <Clock3 className="size-4" aria-hidden="true" /> : undefined}
         >
-          {state.reason === 'rate_limited' ? 'Wait a minute, check your inbox, then try again if the email does not arrive.' : state.error}
+          {state.reason === 'rate_limited' ? t("authWait") : state.error}
         </StatusNotice>
       ) : null}
       {showSuccess ? (
-        <StatusNotice tone="success" title="Check your inbox" icon={<Mail className="size-4" aria-hidden="true" />}>
-          If an account exists for <span className="font-semibold text-[#FFFFFF]">{state.email}</span>, a reset link is on its way. It may take a few minutes to arrive.
+        <StatusNotice tone="success" title={t("authCheckInbox")} icon={<Mail className="size-4" aria-hidden="true" />}>
+          <span className="font-semibold text-[#FFFFFF]">{state.email}</span>: {t("authResetSent")}
         </StatusNotice>
       ) : null}
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="reset-email" className="text-[12px] font-semibold text-[#B8B8C2]">Email</label>
+        <label htmlFor="reset-email" className="text-[12px] font-semibold text-[#B8B8C2]">{t("authEmail")}</label>
         <input
           id="reset-email"
           name="email"
@@ -71,7 +74,7 @@ export function ForgotPasswordForm({ next = '/' }: { next?: string }) {
         aria-busy={pending}
         className="mt-2 h-[44px] w-full rounded-[10px] bg-[#C6F432] px-3 py-2 text-[13px] font-semibold text-[#0B0B0C] transition-colors hover:bg-[#D4F759] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFFFFF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#121214] disabled:opacity-50"
       >
-        {pending ? 'Sending…' : state?.reason === 'reset_sent' ? 'Send another link' : 'Send reset link'}
+        {pending ? t("authSending") : state?.reason === 'reset_sent' ? t("authSendAgain") : t("authSendReset")}
       </button>
     </form>
   )

@@ -3,6 +3,7 @@
 import { CircleSlash2, Coins } from "lucide-react"
 import { GlassCard, CardHeading } from "@/components/ui/glass-card"
 import { fmt } from "@/lib/valuation"
+import { useLocale } from "@/lib/i18n/locale-provider"
 
 /** Matches the actual FastAPI /api/v1/valuation/ddm response. */
 export interface DDMData {
@@ -25,6 +26,7 @@ export interface DDMData {
 }
 
 export function DDMCard({ data }: { data: DDMData }) {
+  const { t } = useLocale()
   // DDM is only applicable when a company pays a sustainable cash dividend where
   // Cost of Equity (Ke) exceeds the dividend growth rate (g_div).
   const isDdmApplicable = data.underlying_assumptions.is_ddm_applicable;
@@ -52,9 +54,9 @@ export function DDMCard({ data }: { data: DDMData }) {
   return (
     <GlassCard className="relative overflow-hidden">
       <CardHeading
-        title="Dividend Discount Model (DDM)"
-        subtitle="Gordon growth on distributed cash"
-        tooltipText="Estimates intrinsic value based on the present value of expected future dividend payments."
+        title={t("ddmTitle")}
+        subtitle={t("ddmSubtitle")}
+        tooltipText={t("ddmTooltip")}
         icon={<Coins className="h-4 w-4" />}
         badge={
           <span className="rounded-md border border-[#242429] bg-[#121214] px-2 py-1 font-mono text-xs tabular-nums text-[#FFFFFF]">
@@ -69,15 +71,15 @@ export function DDMCard({ data }: { data: DDMData }) {
               <CircleSlash2 className="h-4 w-4" />
             </span>
             <div>
-              <p className="text-sm font-semibold text-[#FFFFFF]">DDM not applicable</p>
+              <p className="text-sm font-semibold text-[#FFFFFF]">{t("ddmUnavailable")}</p>
               <p className="mt-1 text-xs leading-5 text-[#8E8E99]">
                 {reasons.length ? reasons.join(" ") : "The sourced dividend profile does not satisfy the DDM applicability rules."}
               </p>
             </div>
           </div>
           <p className="mt-4 rounded-sm border border-[#242429] bg-[#0B0B0C] px-3.5 py-2.5 text-xs leading-5 text-[#8E8E99]">
-            <strong className="font-semibold text-[#B8B8C2]">Why this is normal: </strong>
-            Many growth and technology companies retain their profits to reinvest in the business or buy back shares rather than paying cash dividends. Use DCF and Residual Income to evaluate their intrinsic value.
+            <strong className="font-semibold text-[#B8B8C2]">{t("howToRead")}</strong>
+            {t("ddmUnavailableExplain")}
           </p>
         </div>
       ) : (
@@ -96,8 +98,8 @@ export function DDMCard({ data }: { data: DDMData }) {
           </div>
           <div className="border-t border-[#242429] p-4">
             <p className="rounded-sm border border-[#242429] bg-[#0B0B0C] px-3.5 py-2.5 text-xs leading-5 text-[#8E8E99]">
-              <strong className="font-semibold text-[#B8B8C2]">How to read this: </strong>
-              Values the stock strictly on the cash dividends returned directly to shareholders, growing at {percent(dgr, true)} per year and discounted at the {percent(ke, true)} Cost of Equity.
+              <strong className="font-semibold text-[#B8B8C2]">{t("howToRead")}</strong>
+              {t("ddmExplain")} ({percent(dgr, true)} / {percent(ke, true)})
             </p>
           </div>
         </div>
