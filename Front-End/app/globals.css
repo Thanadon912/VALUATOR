@@ -239,7 +239,7 @@ body,
   min-height: 44px;
   align-items: center;
   color: #FFFFFF;
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 800;
   line-height: 1;
   text-decoration: none;
@@ -293,7 +293,7 @@ body,
 }
 
 .workspace-view-nav__link:focus-visible {
-  border-radius: 6px;
+  border-radius: 8px;
   outline: 2px solid #C6F432;
   outline-offset: -2px;
 }
@@ -408,12 +408,12 @@ body,
   z-index: 50;
   max-width: min(420px, 90vw);
   padding: 8px 10px;
-  border: 1px solid rgba(255, 180, 169, 0.24);
+  border: 1px solid color-mix(in srgb, #FB7185 24%, transparent);
   border-radius: 8px;
   background: #15100f;
   font-size: 11px;
   font-weight: 600;
-  color: #ffb4a9;
+  color: #FB7185;
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.28);
 }
 
@@ -467,7 +467,7 @@ body,
     /* Feature styles intentionally use compact type and can be emitted after
        this global sheet. The override must win for touch devices so focusing
        a control never triggers Safari's viewport zoom, including landscape. */
-    font-size: 16px !important;
+    font-size: 1rem !important;
   }
 
   .workspace-search {
@@ -651,7 +651,7 @@ body,
     min-height: 44px;
     align-items: center;
     justify-content: center;
-    border-radius: 6px;
+    border-radius: 8px;
     color: #B8B8C2;
     font-size: 12px;
     font-weight: 700;
@@ -764,8 +764,8 @@ body,
 .valuator-search-input--error,
 .valuator-search-input--error:hover,
 .valuator-search-input--error:focus {
-  border-color: #FF8E7A;
-  box-shadow: 0 0 0 2px rgba(255,142,122,.14);
+  border-color: #FB7185;
+  box-shadow: 0 0 0 2px color-mix(in srgb, #FB7185 14%, transparent);
 }
 
 .valuator-search-submit {
@@ -944,7 +944,7 @@ body,
   }
 
   .instrument-viewport {
-    font-size: .94rem;
+    font-size: 14px;
     padding: 1.5rem 1.75rem;
   }
 
