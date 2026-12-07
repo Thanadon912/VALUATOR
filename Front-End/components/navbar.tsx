@@ -63,7 +63,9 @@ export async function Navbar({
         ) : null}
 
         <nav aria-label={context === "account" ? "Account" : "Account actions"} className={`ml-auto flex items-center gap-2 sm:gap-3 md:ml-6 ${context === "account" ? "w-full justify-between sm:w-auto sm:justify-start" : ""}`}>
-          {context === "account" ? <LanguageSwitcher /> : null}
+          <div className={context === "landing" ? "hidden md:flex" : "flex"}>
+            <LanguageSwitcher />
+          </div>
           {context === "account" ? (
             <>
               <Link
@@ -126,13 +128,16 @@ export async function Navbar({
         </nav>
       </div>
       {context === "landing" ? (
-        <nav aria-label="Landing page mobile" className="flex border-t border-white/10 px-3 md:hidden">
-          {links.map((link) => (
-            <Link key={link.label} href={link.mobileHref} className="min-h-11 flex-1 content-center text-center text-sm font-medium text-[#B8B8C2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#C6F432]">
-              {link.label}
-            </Link>
-          ))}
-        </nav>
+        <div className="flex items-center gap-2 border-t border-white/10 px-3 py-1 md:hidden">
+          <nav aria-label="Landing page mobile" className="flex flex-1 gap-1.5">
+            {links.map((link) => (
+              <Link key={link.label} href={link.mobileHref} className="min-h-11 flex-1 content-center text-center text-xs font-medium text-[#B8B8C2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#C6F432] min-[360px]:text-sm">
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+          <LanguageSwitcher />
+        </div>
       ) : null}
     </header>
   )
