@@ -161,7 +161,9 @@ pipeline {
       parallel {
         stage('Backend Image') {
           steps {
-            sh 'docker build --target runtime -t "$BACKEND_IMAGE" Back-End'
+            // OS security updates must run for each main build; a cached apt-upgrade
+            // layer can pass an old package into the blocking Trivy scan.
+            sh 'docker build --pull --no-cache-filter runtime --target runtime -t "$BACKEND_IMAGE" Back-End'
           }
         }
         stage('Frontend Image') {
