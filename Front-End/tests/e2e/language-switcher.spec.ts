@@ -18,15 +18,20 @@ test("the header language choice stays visible and carries into the workspace an
   await expect(language).toBeInViewport({ ratio: 1 });
   await thai.click();
   await expect(thai).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("The market has a price.");
-  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("ตลาดบอกราคาแล้ว");
+  await expect(page.locator("html")).toHaveAttribute("lang", "th");
 
   await page.reload();
   await expect(language).toBeInViewport({ ratio: 1 });
   await expect(thai).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("ตลาดบอกราคาแล้ว");
+  await expect(page.locator("html")).toHaveAttribute("lang", "th");
 
-  await page.getByRole("link", { name: "Sign in", exact: true }).click();
+  await english.click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("The market has a price.");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await thai.click();
+  await page.getByRole("link", { name: "เข้าสู่ระบบ", exact: true }).click();
   await expect(page.getByRole("heading", { name: "เข้าสู่ระบบ" })).toBeVisible();
   await expect(language).toBeInViewport({ ratio: 1 });
   await expect(thai).toHaveAttribute("aria-pressed", "true");
@@ -37,10 +42,42 @@ test("the header language choice stays visible and carries into the workspace an
   await expect(thai).toHaveAttribute("aria-pressed", "true");
 
   await page.goto("/stocks/TSLA/summary");
-  await expect(page.getByRole("link", { name: "ภาพรวม", exact: true })).toBeVisible();
+  const workspaceNav = page.getByRole("navigation", { name: "Stock workspace views" });
+  for (const name of ["Summary", "News", "Valuation"]) {
+    await expect(workspaceNav.getByRole("link", { name, exact: true })).toBeVisible();
+  }
+  await expect(page.locator("html")).toHaveAttribute("lang", "th");
   await expect(language).toBeInViewport({ ratio: 1 });
   await expect(thai).toHaveAttribute("aria-pressed", "true");
 
   await english.click();
-  await expect(page.getByRole("link", { name: "Summary", exact: true })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(workspaceNav.getByRole("link", { name: "Summary", exact: true })).toBeVisible();
+});
+
+test("Thai mode keeps valuation tabs, model names, and assumption fields in English", async ({ page }) => {
+  await page.goto("/stocks/TSLA/valuation");
+  await page.getByRole("button", { name: "TH", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "th");
+
+  const tabs = page.getByRole("tablist", { name: "Valuation views" });
+  await expect(tabs.getByRole("tab", { name: "Valuation Overview" })).toContainText("Overview");
+  await expect(tabs.getByRole("tab", { name: "DCF Intrinsic Deep-Dive" })).toContainText("DCF details");
+  await expect(tabs.getByRole("tab", { name: "Simulation & Market Expectations" })).toContainText("Simulation and market expectations");
+  await expect(page.getByRole("heading", { name: "เปรียบเทียบวิธีประเมินมูลค่า", exact: true })).toBeVisible();
+  for (const name of [
+    "Asset-Based Valuation",
+    "Discounted Cash Flow (DCF)",
+    "Dividend Discount Model (DDM)",
+    "Relative Valuation",
+    "Residual Income Model (RI)",
+  ]) {
+    await expect(page.getByRole("heading", { level: 3 }).filter({ hasText: name }).first()).toBeVisible();
+  }
+
+  await page.getByRole("button", { name: /^DCF assumptions/ }).click();
+  for (const name of ["Stage 1 growth", "Perpetual growth", "Discount rate (WACC)"]) {
+    await expect(page.getByRole("spinbutton", { name, exact: true })).toBeVisible();
+  }
+  await expect(page.getByRole("button", { name: "ใช้สมมติฐานนี้" })).toBeVisible();
 });

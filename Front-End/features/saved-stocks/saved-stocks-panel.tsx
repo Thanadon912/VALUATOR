@@ -11,6 +11,7 @@ import { savedStockHref } from "./validation";
 import { StatusNotice } from "@/components/ui/status-notice";
 import { useLocale } from "@/lib/i18n/locale-provider";
 import { formatMessage, translate, type MessageKey } from "@/lib/i18n/messages";
+import { landingCopy } from "@/lib/i18n/landing-copy";
 
 const ACCOUNT_PAGE_SIZE = 10;
 const LANDING_ITEM_COUNT = 3;
@@ -23,9 +24,10 @@ type RemovalFeedback =
 
 export function SavedStocksPanel({ variant = "landing" }: { variant?: "landing" | "account" }) {
   const { locale } = useLocale();
-  const copy = (key: MessageKey) => translate(variant === "landing" ? "en" : locale, key);
+  const copy = (key: MessageKey) => translate(locale, key);
   const formatCopy = (key: MessageKey, values: Record<string, string | number>) =>
-    formatMessage(variant === "landing" ? "en" : locale, key, values);
+    formatMessage(locale, key, values);
+  const landing = landingCopy[locale];
   const { items, mode, loading: storeLoading, error: storeError, remove, restore, retrySync } = useSavedStocks();
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
@@ -112,7 +114,7 @@ export function SavedStocksPanel({ variant = "landing" }: { variant?: "landing" 
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
         <div>
-          {variant === "landing" ? <p className="text-xs font-semibold text-[#C6F432]">Recent work</p> : null}
+          {variant === "landing" ? <p className="text-xs font-semibold text-[#C6F432]">{landing.recentWork}</p> : null}
           <h2 id={`saved-stocks-${variant}-title`} className={`${variant === "landing" ? "mt-1 " : ""}text-lg font-bold text-[#FFFFFF]`}>
             {copy("savedStocks")}
           </h2>
@@ -120,14 +122,14 @@ export function SavedStocksPanel({ variant = "landing" }: { variant?: "landing" 
         <div className="flex items-center gap-3 text-xs text-[#8E8E99]">
           {items.length > 0 ? (
             <span>{variant === "landing"
-              ? `${visible.length} of ${items.length} shown`
+              ? landing.shown.replace("{visible}", String(visible.length)).replace("{total}", String(items.length))
               : normalizedQuery
                 ? formatCopy("matchedCount", { shown: managedItems.length, total: items.length })
                 : `${items.length} ${copy("savedCount")}`}</span>
           ) : null}
           {variant === "landing" && items.length > 0 ? (
             <Link href="/account" className="min-h-11 content-center font-semibold text-[#C6F432] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432]">
-              View all saved
+              {landing.viewSaved}
             </Link>
           ) : null}
         </div>
