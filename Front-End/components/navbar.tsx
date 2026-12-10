@@ -7,6 +7,7 @@ import { hasSupabaseConfig } from "@/lib/supabase/config"
 import { ArrowLeft, UserRound } from "lucide-react"
 import { getRequestTranslator } from "@/lib/i18n/server"
 import { LanguageSwitcher } from "@/components/language-switcher"
+import { landingCopy } from "@/lib/i18n/landing-copy"
 
 const links = [
   { label: "Instrument", href: "/#instrument", mobileHref: "/#instrument" },
@@ -24,7 +25,8 @@ export async function Navbar({
   // Keep the navigation request-rendered so runtime auth environment and
   // session cookies are respected by standalone/Docker deployments.
   await cookies();
-  const { t } = await getRequestTranslator();
+  const { t, locale } = await getRequestTranslator();
+  const copy = landingCopy[locale];
   let user: User | null = null;
   if (hasSupabaseConfig()) {
     try {
@@ -92,15 +94,15 @@ export async function Navbar({
             <>
               <Link
                 href="/login"
-                className="inline-flex min-h-11 items-center px-1.5 text-[12px] font-medium text-[#B8B8C2] transition-colors hover:text-[#FFFFFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432] sm:px-3 sm:text-[13px]"
+                className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-1.5 text-[12px] font-medium text-[#B8B8C2] transition-colors hover:text-[#FFFFFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432] sm:px-3 sm:text-[13px]"
               >
-                Sign in
+                {copy.signIn}
               </Link>
               <Link
                 href="/register"
-                className="inline-flex min-h-11 items-center rounded-[10px] bg-[#C6F432] px-3 text-[12px] font-semibold text-[#0B0B0C] transition-colors duration-150 hover:bg-[#D4F759] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0B0C] sm:px-[14px] sm:text-[13px]"
+                className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-[10px] bg-[#C6F432] px-3 text-[12px] font-semibold text-[#0B0B0C] transition-colors duration-150 hover:bg-[#D4F759] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0B0C] sm:px-[14px] sm:text-[13px]"
               >
-                Sign up
+                {copy.signUp}
               </Link>
             </>
           ) : (
@@ -109,7 +111,7 @@ export async function Navbar({
                 href="/#find-fair-value"
                 className="inline-flex min-h-11 items-center rounded-[10px] bg-[#C6F432] px-[14px] text-[13px] font-semibold text-[#0B0B0C] transition-colors duration-150 hover:bg-[#D4F759] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F432] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0B0C]"
               >
-                New analysis
+                {copy.newAnalysis}
               </Link>
               <span className="hidden sm:inline-flex">
                 <Link
