@@ -134,7 +134,7 @@ function PublicHero() {
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(21rem,0.75fr)] lg:items-start">
           <div>
             <p className="valuator-index mb-8 text-sm font-semibold text-[#C6F432]">{copy.eyebrow}</p>
-            <h1 className={`valuator-display text-balance font-semibold text-[#FFFFFF] ${locale === "th" ? "max-w-[18ch] text-[clamp(2.8rem,6.5vw,6.8rem)] leading-[1.16] tracking-normal" : "max-w-[13ch] text-[clamp(3.6rem,8.8vw,8.5rem)] leading-[0.84] tracking-[-0.04em]"}`}>
+            <h1 className={`valuator-display text-balance font-semibold text-[#FFFFFF] ${locale === "th" ? "max-w-[13ch] text-[3.5rem] leading-[1.04] tracking-[-0.025em] sm:text-[5rem] lg:text-[6.5rem] xl:text-[7.5rem] 2xl:text-[8.5rem]" : "max-w-[13ch] text-[clamp(3.6rem,8.8vw,8.5rem)] leading-[0.84] tracking-[-0.04em]"}`}>
               <span ref={primaryLineRef} className="block">{copy.headlineOne}</span>
               <span ref={secondaryLineRef} className="mt-[0.08em] block text-[#8E8E99]">{copy.headlineTwo}</span>
             </h1>
