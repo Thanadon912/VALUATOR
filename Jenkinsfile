@@ -316,7 +316,9 @@ pipeline {
         VALUATOR_PRODUCTION_ENV = credentials('valuator-production-env')
       }
       steps {
-        sh 'scripts/jenkins/deploy-vercel.sh'
+        retry(3) {
+          sh 'scripts/jenkins/deploy-vercel.sh'
+        }
       }
     }
   }
