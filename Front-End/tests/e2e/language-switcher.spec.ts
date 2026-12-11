@@ -18,13 +18,14 @@ test("the header language choice stays visible and carries into the workspace an
   await expect(language).toBeInViewport({ ratio: 1 });
   await thai.click();
   await expect(thai).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("ตลาดบอกราคาแล้ว");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("ราคาบนตลาดกำลังบอกอะไรกับเรา");
   await expect(page.locator("html")).toHaveAttribute("lang", "th");
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
 
   await page.reload();
   await expect(language).toBeInViewport({ ratio: 1 });
   await expect(thai).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("ตลาดบอกราคาแล้ว");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("ราคาบนตลาดกำลังบอกอะไรกับเรา");
   await expect(page.locator("html")).toHaveAttribute("lang", "th");
 
   await english.click();
