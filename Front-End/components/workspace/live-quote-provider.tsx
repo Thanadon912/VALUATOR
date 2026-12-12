@@ -14,9 +14,9 @@ import type { LiveQuoteResponse } from "@/lib/api/types";
  * live price telemetry without each refetching independently.
  *
  * Hydration policy (stale-while-revalidate on tab swap):
- *   1. Instant render — the server-supplied `fallback` paints immediately so
- *      structural cards never wait for a live fetch.
- *   2. Background refresh — SWR revalidates silently against the
+ *   1. Render the workspace immediately, then fetch the quote in the browser.
+ *      A slow quote cannot hold back independent valuation results.
+ *   2. SWR revalidates against the
  *      `/api/stocks/{ticker}/quote` Bucket B endpoint on focus and every
  *      `refreshInterval` (≤ backend's 10s cap).
  *   3. Silent hydration — consumers read `useLiveQuote()`; when fresh data
@@ -32,23 +32,20 @@ type LiveQuoteContextValue = {
 
 const LiveQuoteContext = createContext<LiveQuoteContextValue | null>(null);
 
-/** Stable string cache key so the SWR `fallback` map matches exactly. */
+/** Stable key keeps one live quote stream per ticker. */
 function quoteKey(ticker: string): string {
   return `live-quote:${ticker}`;
 }
 
 export function LiveQuoteProvider({
   ticker,
-  fallback,
   children,
 }: {
   ticker: string;
-  fallback: LiveQuoteResponse;
   children: ReactNode;
 }) {
   const key = useMemo(() => quoteKey(ticker), [ticker]);
   const { data, error, isLoading } = useSWR(key, () => liveQuoteFetcher(ticker), {
-    fallback: { [key]: fallback },
     // ≤ backend Bucket B cap (8s server TTL). Keep live data fresh.
     refreshInterval: 10000,
     // Free refresh whenever the user returns to the workspace tab.
@@ -56,8 +53,8 @@ export function LiveQuoteProvider({
     revalidateOnReconnect: true,
     // Dedupe rapid tab switches within the same window.
     dedupingInterval: 8000,
-    // Keep previous data visible while revalidating (no flash).
-    keepPreviousData: true,
+    // Never show another ticker's quote while the selected ticker loads.
+    keepPreviousData: false,
   });
 
   return (
