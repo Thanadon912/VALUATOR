@@ -291,6 +291,54 @@ test.describe("Saved Stocks", () => {
     expect(listMetrics.scrollHeight).toBeLessThanOrEqual(listMetrics.clientHeight);
   });
 
+  for (const firstResponse of ["http-error", "unavailable-quote"] as const) {
+    test(`saved price recovers without reload after ${firstResponse}`, async ({ page }) => {
+      const now = new Date().toISOString();
+      let requests = 0;
+      await page.addInitScript(({ key, timestamp }) => {
+        window.localStorage.setItem(key, JSON.stringify({
+          version: 1,
+          items: [{ ticker: "AAPL", addedAt: timestamp, lastVisitedAt: timestamp, lastSection: "summary" }],
+        }));
+      }, { key: STORAGE_KEY, timestamp: now });
+      await page.route("**/api/stocks/snapshots?*", async (route) => {
+        requests += 1;
+        if (requests === 1 && firstResponse === "http-error") {
+          await route.fulfill({ status: 503, body: "Provider temporarily unavailable" });
+          return;
+        }
+        const available = requests > 1;
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            status: available ? "success" : "unavailable",
+            as_of: now,
+            warnings: [],
+            data: [{
+              ticker: "AAPL",
+              company_name: "Apple Inc.",
+              price: available ? 210.5 : null,
+              change: null,
+              change_percent: null,
+              currency: "USD",
+              status: available ? "success" : "unavailable",
+              as_of: now,
+              sources: available ? [{ provider: "Recorded source", source_url: null, source_timestamp: now, fetched_at: now }] : [],
+              warnings: available ? [] : ["Quote temporarily unavailable."],
+            }],
+          }),
+        });
+      });
+
+      await page.goto("/");
+      const panel = page.getByRole("region", { name: "Saved Stocks" });
+      await expect(panel.getByText("AAPL", { exact: true })).toBeVisible();
+      await expect(panel.getByText("$210.50")).toBeVisible({ timeout: 10_000 });
+      expect(requests).toBeGreaterThanOrEqual(2);
+    });
+  }
+
   test("saved rows expose quote provenance and stale state", async ({ page }) => {
     await labelSavedCase("VAL-E2E-SAVED-P0-006", "Saved quote provenance");
     const now = new Date().toISOString();

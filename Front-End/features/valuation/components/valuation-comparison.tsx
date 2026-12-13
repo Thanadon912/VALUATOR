@@ -29,8 +29,8 @@ export type ValuationComparisonItem = {
  * and missing/invalid input guards.
  */
 function statusMeta(item: ValuationComparisonItem, t: (key: MessageKey) => string) {
-  if (item.hasError) return { label: t("error"), classes: "border-red-500/30 bg-red-500/10 text-red-300" }
   if (item.isLoading && !item.status) return { label: t("loading"), classes: "border-[#323238] bg-[#0B0B0C] text-[#B8B8C2]" }
+  if (item.hasError) return { label: t("error"), classes: "border-red-500/30 bg-red-500/10 text-red-300" }
   if (
     item.hasMaterialSensitivity &&
     (item.status === "CALCULATED" || item.status === "APPLICABLE")
