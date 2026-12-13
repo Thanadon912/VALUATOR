@@ -2,31 +2,20 @@
 
 import useSWR from "swr";
 
+import { fetchValuationResponse } from "@/lib/api/valuation";
 import { normalizeTicker } from "@/lib/validation/ticker";
 
 async function fetchPreparedData(url: string) {
-  const timeout = url.endsWith("/news") ? 30_000 : 90_000;
-  const response = await fetch(url, { signal: AbortSignal.timeout(timeout) });
-  if (!response.ok) {
-    if (url.endsWith("/news")) {
-      throw new Error(`News provider returned HTTP ${response.status}.`);
-    }
-    let detail = `API error ${response.status}`;
-    try {
-      const body = await response.json();
-      if (body?.detail) detail = `${detail}: ${body.detail}`;
-    } catch {
-      // Preserve the HTTP status when an upstream error has no JSON body.
-    }
-    throw new Error(detail);
-  }
+  if (!url.endsWith("/news")) return fetchValuationResponse(url);
+  const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+  if (!response.ok) throw new Error(`News provider returned HTTP ${response.status}.`);
   return response.json();
 }
 
 function WarmRequest({ url }: { url: string }) {
   useSWR(url, fetchPreparedData, {
     revalidateOnFocus: false,
-    shouldRetryOnError: !url.endsWith("/news"),
+    shouldRetryOnError: false,
     dedupingInterval: 30_000,
   });
   return null;

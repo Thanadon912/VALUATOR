@@ -37,21 +37,9 @@ import {
 import type { Scenario } from "@/lib/valuation"
 import { useLocale } from "@/lib/i18n/locale-provider"
 import { translate, type Locale } from "@/lib/i18n/messages"
+import { fetchValuationResponse } from "@/lib/api/valuation"
 
-const fetcher = (url: string) =>
-  fetch(url, { signal: AbortSignal.timeout(90000) }).then(async (res) => {
-    if (!res.ok) {
-      let detail = `API error ${res.status}`;
-      try {
-        const body = await res.json();
-        detail = body?.detail ? `${detail}: ${body.detail}` : detail;
-      } catch {
-        // keep the status-only message
-      }
-      throw new Error(detail);
-    }
-    return res.json();
-  });
+const fetcher = fetchValuationResponse;
 
 type Tab = "overview" | "dcf" | "sim"
 type EngineResponse = {
@@ -223,12 +211,12 @@ function renderEngine(
     )
   }
 
-  if (error) {
-    return <EngineStateCard title={title} status="Model unavailable" message={error.message} onRetry={onRetry} />
-  }
-
   if (isLoading && !data) {
     return <EngineLoadingCard />
+  }
+
+  if (error) {
+    return <EngineStateCard title={title} status="Model unavailable" message={error.message} onRetry={onRetry} />
   }
 
   return data ? render() : null
@@ -339,7 +327,7 @@ export function ValuationDashboard({
   // Concurrent SWR fetching — each engine is independent
   const { data: assetData, error: assetErr, isLoading: assetLoading, mutate: assetMutate } = useSWR(
     ticker ? `/api/v1/valuation/asset-based?ticker=${ticker.toUpperCase()}` : null, fetcher,
-    { revalidateOnFocus: false, dedupingInterval: 30000 }
+    { revalidateOnFocus: false, dedupingInterval: 30000, shouldRetryOnError: false }
   );
   const {
     data: baseDcfData,
@@ -348,7 +336,7 @@ export function ValuationDashboard({
     mutate: baseDcfMutate,
   } = useSWR<DCFData>(
     ticker ? `/api/v1/valuation/dcf?ticker=${normalizedTicker}` : null, fetcher,
-    { revalidateOnFocus: false, dedupingInterval: 30000 }
+    { revalidateOnFocus: false, dedupingInterval: 30000, shouldRetryOnError: false }
   );
   const savedAssumptionValues = savedAssumption
     ? {
@@ -380,6 +368,7 @@ export function ValuationDashboard({
   } = useSWR<DCFData>(scenarioDcfUrl, fetcher, {
     revalidateOnFocus: false,
     dedupingInterval: 30000,
+    shouldRetryOnError: false,
     keepPreviousData: true,
     onSuccess: (response) => {
       if (
@@ -436,7 +425,7 @@ export function ValuationDashboard({
   )
   const { data: ddmData, error: ddmErr, isLoading: ddmLoading, mutate: ddmMutate } = useSWR(
     ticker ? `/api/v1/valuation/ddm?ticker=${ticker.toUpperCase()}` : null, fetcher,
-    { revalidateOnFocus: false, dedupingInterval: 30000 }
+    { revalidateOnFocus: false, dedupingInterval: 30000, shouldRetryOnError: false }
   );
   const selectedRelativePeerSymbols =
     relativePeerState?.ticker === normalizedTicker ? relativePeerState.symbols : null
@@ -455,11 +444,12 @@ export function ValuationDashboard({
   } = useSWR(relativeUrl, fetcher, {
     revalidateOnFocus: false,
     dedupingInterval: 30000,
+    shouldRetryOnError: false,
     keepPreviousData: true,
   });
   const { data: riData, error: riErr, isLoading: riLoading, mutate: riMutate } = useSWR(
     ticker ? `/api/v1/valuation/residual-income?ticker=${ticker.toUpperCase()}` : null, fetcher,
-    { revalidateOnFocus: false, dedupingInterval: 30000 }
+    { revalidateOnFocus: false, dedupingInterval: 30000, shouldRetryOnError: false }
   );
 
   const livePrice = firstNumber(liveQuote?.data?.price)

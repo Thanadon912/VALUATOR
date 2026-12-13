@@ -5,6 +5,40 @@ import { useEffect, useMemo, useState } from "react";
 import type { SavedStockSnapshot, SavedStockSnapshotsResponse } from "./types";
 
 const SNAPSHOT_BATCH_SIZE = 20;
+const SNAPSHOT_RETRY_DELAYS_MS = [500, 1000];
+
+async function loadSnapshotBatch(batch: string[], signal: AbortSignal): Promise<SavedStockSnapshot[]> {
+  const snapshots = new Map<string, SavedStockSnapshot>();
+  let lastError: Error | null = null;
+
+  for (let attempt = 0; attempt <= SNAPSHOT_RETRY_DELAYS_MS.length; attempt += 1) {
+    const pending = batch.filter((ticker) => snapshots.get(ticker)?.price == null);
+    if (pending.length === 0) break;
+
+    try {
+      const response = await fetch(`/api/stocks/snapshots?tickers=${encodeURIComponent(pending.join(","))}`, {
+        cache: "no-store",
+        signal,
+      });
+      if (!response.ok) throw new Error(`Market snapshots returned HTTP ${response.status}.`);
+      const payload = await response.json() as SavedStockSnapshotsResponse;
+      for (const item of payload.data) {
+        if (item.price != null || !snapshots.has(item.ticker)) snapshots.set(item.ticker, item);
+      }
+      lastError = null;
+    } catch (requestError) {
+      if (signal.aborted) throw requestError;
+      lastError = requestError instanceof Error ? requestError : new Error("Market snapshots are unavailable.");
+    }
+
+    if (attempt < SNAPSHOT_RETRY_DELAYS_MS.length && batch.some((ticker) => snapshots.get(ticker)?.price == null)) {
+      await new Promise((resolve) => setTimeout(resolve, SNAPSHOT_RETRY_DELAYS_MS[attempt]));
+    }
+  }
+
+  if (snapshots.size === 0 && lastError) throw lastError;
+  return [...snapshots.values()];
+}
 
 export function useStockSnapshots(tickers: string[]) {
   const key = useMemo(() => tickers.join(","), [tickers]);
@@ -21,17 +55,10 @@ export function useStockSnapshots(tickers: string[]) {
 
     const batches = chunk(key.split(","), SNAPSHOT_BATCH_SIZE);
 
-    Promise.allSettled(batches.map(async (batch) => {
-      const response = await fetch(`/api/stocks/snapshots?tickers=${encodeURIComponent(batch.join(","))}`, {
-        cache: "no-store",
-        signal: controller.signal,
-      });
-      if (!response.ok) throw new Error(`Market snapshots returned HTTP ${response.status}.`);
-      return response.json() as Promise<SavedStockSnapshotsResponse>;
-    }))
+    Promise.allSettled(batches.map((batch) => loadSnapshotBatch(batch, controller.signal)))
       .then((results) => {
         if (controller.signal.aborted) return;
-        const successful = results.flatMap((result) => result.status === "fulfilled" ? result.value.data : []);
+        const successful = results.flatMap((result) => result.status === "fulfilled" ? result.value : []);
         const failedCount = results.filter((result) => result.status === "rejected").length;
         setState({
           key,
