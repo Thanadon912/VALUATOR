@@ -36,8 +36,12 @@ class ApiSecurityController:
             for value in settings.trusted_proxy_cidrs
         )
         self._dcf_slots = asyncio.Semaphore(max(1, settings.api_dcf_concurrency))
+        provider_capacity = max(1, settings.api_provider_concurrency)
+        # Reserve News capacity so a valuation burst cannot put the feed behind it.
+        news_capacity = max(1, min(2, provider_capacity // 4))
+        self._news_slots = asyncio.Semaphore(news_capacity)
         self._provider_slots = asyncio.Semaphore(
-            max(1, settings.api_provider_concurrency)
+            max(1, provider_capacity - news_capacity)
         )
 
     def client_ip(self, request: Request) -> str:
@@ -133,9 +137,11 @@ class ApiSecurityController:
         )
         return allowed, remaining, retry_after
 
-    def concurrency_slot(self, group: str) -> tuple[asyncio.Semaphore | None, float]:
+    def concurrency_slot(self, group: str, path: str) -> tuple[asyncio.Semaphore | None, float]:
         if group == "dcf":
             return self._dcf_slots, 30.0
+        if group == "market" and path.startswith("/api/stocks/") and path.endswith("/news"):
+            return self._news_slots, 15.0
         if group in {"valuation", "market"}:
             return self._provider_slots, 15.0
         return None, 0.0

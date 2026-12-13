@@ -9,6 +9,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import useSWR from "swr";
 import { useLiveQuote } from "@/components/workspace/live-quote-provider";
 import { useLocale } from "@/lib/i18n/locale-provider";
 import { formatMessage } from "@/lib/i18n/messages";
@@ -115,58 +116,25 @@ function cueClassName(cue: DirectionalCue): string {
   return styles.cueNeutral;
 }
 
-async function requestWorkspaceData(ticker: string, signal: AbortSignal) {
-  const [newsResult, dcfResult] = await Promise.allSettled([
-    // Client requests must stay same-origin. Next.js rewrites this route to
-    // the configured backend in every environment; embedding API_BASE_URL in
-    // a client component previously baked the local 127.0.0.1 fallback into
-    // the production browser bundle.
-    fetch(`/api/stocks/${ticker}/news`, { signal }),
-    fetch(`/api/v1/valuation/dcf?ticker=${ticker.toUpperCase()}`, { signal }),
-  ]);
-
-  let dcf: DcfResponse | null = null;
-  if (dcfResult.status === "fulfilled" && dcfResult.value.ok) {
-    try {
-      dcf = (await dcfResult.value.json()) as DcfResponse;
-    } catch {
-      dcf = null;
-    }
-  }
-
-  if (newsResult.status === "rejected") {
-    return { news: null, dcf, newsError: getRequestErrorMessage(newsResult.reason) };
-  }
-  if (!newsResult.value.ok) {
-    return {
-      news: null,
-      dcf,
-      newsError: `News provider returned HTTP ${newsResult.value.status}.`,
-    };
-  }
-
+async function fetchNews(url: string): Promise<NewsResponse> {
+  const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+  if (!response.ok) throw new Error(`News provider returned HTTP ${response.status}.`);
   let news: NewsResponse;
   try {
-    news = (await newsResult.value.json()) as NewsResponse;
+    news = (await response.json()) as NewsResponse;
   } catch {
-    return { news: null, dcf, newsError: "The news provider returned an invalid response." };
+    throw new Error("The news provider returned an invalid response.");
   }
-  if (!news.status.toLowerCase().startsWith("success")) {
-    return {
-      news: null,
-      dcf,
-      newsError: news.status || "News provider data is unavailable.",
-    };
+  if (typeof news.status !== "string" || !news.status.toLowerCase().startsWith("success")) {
+    throw new Error(news.status || "News provider data is unavailable.");
   }
-
-  return { news, dcf, newsError: null };
+  return news;
 }
 
-function getRequestErrorMessage(requestError: unknown): string {
-  if (requestError instanceof DOMException && requestError.name === "AbortError") {
-    return "The news request timed out. Check the data service and try again.";
-  }
-  return requestError instanceof Error ? requestError.message : "The news feed could not be loaded.";
+async function fetchDcf(url: string): Promise<DcfResponse> {
+  const response = await fetch(url, { signal: AbortSignal.timeout(90_000) });
+  if (!response.ok) throw new Error(`DCF API error ${response.status}`);
+  return response.json() as Promise<DcfResponse>;
 }
 
 function SourceMark({ source }: { source: string }) {
@@ -251,10 +219,19 @@ function ArticleActions({
 
 export function NewsSignals({ ticker }: { ticker: string }) {
   const { locale, t } = useLocale();
-  const [data, setData] = useState<NewsResponse | null>(null);
-  const [dcfData, setDcfData] = useState<DcfResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const normalizedTicker = ticker.toUpperCase();
+  const { data: newsResponse, error: newsError, isLoading: loading, mutate: reloadNews } = useSWR<NewsResponse>(
+    `/api/stocks/${normalizedTicker}/news`, fetchNews,
+    { revalidateOnFocus: false, dedupingInterval: 30_000, shouldRetryOnError: false },
+  );
+  const { data: dcfData, mutate: reloadDcf } = useSWR<DcfResponse>(
+    `/api/v1/valuation/dcf?ticker=${normalizedTicker}`, fetchDcf,
+    { revalidateOnFocus: false, dedupingInterval: 30_000, shouldRetryOnError: false },
+  );
+  const data = newsResponse?.status?.toLowerCase().startsWith("success") ? newsResponse : null;
+  const error = newsError instanceof Error
+    ? newsError.message
+    : newsResponse && !data ? newsResponse.status || "News provider data is unavailable." : null;
   const [activeTopic, setActiveTopic] = useState("All topics");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState<"Latest" | "Oldest">("Latest");
@@ -281,53 +258,8 @@ export function NewsSignals({ ticker }: { ticker: string }) {
   }, [storageKey]);
 
   const loadData = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 30000);
-
-    try {
-      const result = await requestWorkspaceData(ticker, controller.signal);
-      setData(result.news);
-      setDcfData(result.dcf);
-      setError(result.newsError);
-    } catch (requestError) {
-      setData(null);
-      setError(getRequestErrorMessage(requestError));
-    } finally {
-      window.clearTimeout(timeoutId);
-      setLoading(false);
-    }
-  }, [ticker]);
-
-  useEffect(() => {
-    let active = true;
-    const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 30000);
-
-    requestWorkspaceData(ticker, controller.signal)
-      .then((result) => {
-        if (!active) return;
-        setData(result.news);
-        setDcfData(result.dcf);
-        setError(result.newsError);
-      })
-      .catch((requestError: unknown) => {
-        if (!active) return;
-        setData(null);
-        setError(getRequestErrorMessage(requestError));
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-        window.clearTimeout(timeoutId);
-      });
-
-    return () => {
-      active = false;
-      controller.abort();
-      window.clearTimeout(timeoutId);
-    };
-  }, [ticker]);
+    await Promise.allSettled([reloadNews(), reloadDcf()]);
+  }, [reloadNews, reloadDcf]);
 
   const processedArticles = useMemo<ProcessedArticle[]>(
     () =>

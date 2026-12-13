@@ -1,4 +1,5 @@
 import { LiveQuoteProvider } from "@/components/workspace/live-quote-provider";
+import { StockDataWarmup } from "@/components/workspace/stock-data-warmup";
 import { WorkspaceTopbar } from "@/components/workspace/workspace-topbar";
 
 export default async function StockLayout({
@@ -13,6 +14,7 @@ export default async function StockLayout({
 
   return (
     <LiveQuoteProvider ticker={normalized}>
+      <StockDataWarmup ticker={normalized} />
       <div className="workspace">
         <a className="workspace-skip-link" href="#stock-workspace-content">
           Skip to company analysis

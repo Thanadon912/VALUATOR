@@ -1,3 +1,4 @@
+import asyncio
 from dataclasses import replace
 import importlib
 
@@ -66,6 +67,29 @@ def test_token_bucket_rejects_requests_over_the_limit() -> None:
     assert allowed is False
     assert remaining == 0
     assert retry_after >= 1
+
+
+def test_news_can_start_while_valuation_capacity_is_full() -> None:
+    settings = replace(get_settings(), api_provider_concurrency=4)
+    controller = ApiSecurityController(settings)
+    valuation_slot, _ = controller.concurrency_slot(
+        "valuation", "/api/v1/valuation/asset-based"
+    )
+    news_slot, _ = controller.concurrency_slot("market", "/api/stocks/MSFT/news")
+    assert valuation_slot is not None
+    assert news_slot is not None
+    assert news_slot is not valuation_slot
+
+    async def exercise() -> None:
+        for _ in range(3):
+            await valuation_slot.acquire()
+        assert valuation_slot.locked()
+        await asyncio.wait_for(news_slot.acquire(), timeout=0.1)
+        news_slot.release()
+        for _ in range(3):
+            valuation_slot.release()
+
+    asyncio.run(exercise())
 
 
 def test_security_headers_are_applied_and_image_proxy_is_removed() -> None:
