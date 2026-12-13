@@ -100,7 +100,7 @@ async def api_security_middleware(request: Request, call_next):
             retry_after=retry_after,
         )
 
-    slot, wait_timeout = _security.concurrency_slot(group)
+    slot, wait_timeout = _security.concurrency_slot(group, path)
     acquired = False
     try:
         if slot is not None:
